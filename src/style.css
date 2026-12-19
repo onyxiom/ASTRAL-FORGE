@@ -15,3 +15,9 @@
 .profile-editor label{display:grid;grid-template-columns:1fr 1fr;gap:3px}.profile-editor input:disabled{opacity:.35;cursor:not-allowed}.profile-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}.profile-actions button{font-size:7px;padding:7px 3px}
 
 .profile-editor label{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.profile-editor input:disabled{opacity:.35;cursor:not-allowed}.profile-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}.profile-actions button{font-size:7px;padding:7px 3px}
+
+/* 0.4 — editable freeform extruded profiles */
+.freeform-editor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:10px;padding-top:9px;border-top:1px solid #263b4a}
+.freeform-editor>b,.freeform-editor>small{grid-column:1/-1;color:#79a9bd;font:7px 'DM Mono';line-height:1.5}
+.freeform-editor label{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:3px;color:#829caf;font:7px 'DM Mono';min-width:0}
+.freeform-editor input{width:100%;min-width:0;padding:5px 2px;background:#09121b;border:1px solid #2a4051;color:#d8e7f2;font:9px 'DM Mono'}
