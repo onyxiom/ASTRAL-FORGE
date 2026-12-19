@@ -78,7 +78,7 @@ function rebuild(){transform.detach();shipGroup.clear();meshes.clear();for(const
  if(p.kind==='room'||p.kind==='corridor'){const inside=new THREE.Mesh(new THREE.BoxGeometry(p.size[0]-.2,p.size[1]-.2,p.size[2]-.2),new THREE.MeshBasicMaterial({color:0x153346,wireframe:true,transparent:true,opacity:.18}));inside.name='interior-wire';m.add(inside);inside.visible=interior;}
  }for(const asset of importedAssets){shipGroup.add(asset.object);meshes.set(asset.id,asset.object);}updateSelection();updateStats();attachTransform();persistProject();}
 function attachTransform(){const mesh=selected?meshes.get(selected):undefined;if(mesh&&!interior&&!flightMode){transform.attach(mesh);transform.setTranslationSnap(snap?1:null);transform.setRotationSnap(snap?THREE.MathUtils.degToRad(15):null);transform.setScaleSnap(snap?.25:null);}else transform.detach();}
-let saveTimer:number|undefined;
+let saveTimer:number|undefined,storageHydrated=false;
 const PROJECT_DB='astral-forge-storage',PROJECT_STORE='projects',PROJECT_KEY='active-vessel';
 function openProjectDatabase():Promise<IDBDatabase>{
  return new Promise((resolve,reject)=>{
@@ -90,6 +90,7 @@ function openProjectDatabase():Promise<IDBDatabase>{
 }
 function projectSnapshot(){const assets:StoredAsset[]=importedAssets.map(({id,name,dataUrl,object})=>({id,name,dataUrl,position:[object.position.x,object.position.y,object.position.z],rotation:[object.rotation.x,object.rotation.y,object.rotation.z],scale:[object.scale.x,object.scale.y,object.scale.z]}));return {name:'VESSEL-001',unit:'metre',parts:cloneParts(parts),assets};}
 function persistProject(){
+ if(!storageHydrated)return;
  if(saveTimer!==undefined)window.clearTimeout(saveTimer);
  saveTimer=window.setTimeout(async()=>{
   saveTimer=undefined;const snapshot=projectSnapshot();
@@ -102,12 +103,13 @@ async function hydrateProject(){
   const db=await openProjectDatabase();
   const saved=await new Promise<any>((resolve,reject)=>{const request=db.transaction(PROJECT_STORE,'readonly').objectStore(PROJECT_STORE).get(PROJECT_KEY);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error??new Error('Project read failed'));});
   db.close();
-  if(!saved||!Array.isArray(saved.parts))return;
+  if(!saved||!Array.isArray(saved.parts)){storageHydrated=true;persistProject();return;}
+  storageHydrated=true;
   parts=saved.parts.filter((p:Part)=>p&&typeof p.id==='string'&&Array.isArray(p.size)&&p.size.length===3&&p.size.every(Number.isFinite));
   importedAssets.splice(0,importedAssets.length);
   pendingAssets=Array.isArray(saved.assets)?saved.assets.filter((a:StoredAsset)=>a&&typeof a.id==='string'&&typeof a.dataUrl==='string'&&a.dataUrl.startsWith('data:')&&Array.isArray(a.position)&&Array.isArray(a.rotation)&&Array.isArray(a.scale)):[];
   selected=null;rebuild();pendingAssets.forEach(restoreAsset);pendingAssets=[];renderSelection();
- }catch(error){console.warn('IndexedDB project restore unavailable; using local backup:',error);}
+ }catch(error){storageHydrated=true;persistProject();console.warn('IndexedDB project restore unavailable; using local backup:',error);}
 }
 function setTool(mode:'translate'|'rotate'|'scale'){transform.setMode(mode);for(const [id,value] of [['tool-move','translate'],['tool-rotate','rotate'],['tool-scale','scale']] as const)document.getElementById(id)?.classList.toggle('active',value===mode);}
 transform.addEventListener('dragging-changed',(event)=>{dragging=Boolean((event as unknown as {value:boolean}).value);});
