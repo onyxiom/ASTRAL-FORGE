@@ -3,7 +3,7 @@ import * as THREE from 'three';
 export type ShapeKind='customHull'|'hull'|'block'|'wedge'|'nose'|'wing'|'cylinder'|'room'|'corridor'|'engine'|'reactor'|'cockpit'|'turret'|'sphere'|'cone'|'torus'|'pipe'|'dome'|'solarPanel'|'radiator'|'landingGear'|'cargoBay'|'antenna'|'freeform';
 
 /** Parametric metre-scale part geometry. Every generated geometry is centred on its local origin. */
-export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[],profilePositions?:number[],profileHeight?:number[],outline?:[number,number][]):THREE.BufferGeometry{
+export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[],profilePositions?:number[],profileHeight?:number[],outline?:[number,number][],cutouts?:[number,number][][]):THREE.BufferGeometry{
  const [w,h,d]=size;
  if(shape==='customHull'){
   const ratios=profile&&profile.length>=2?profile:[.2,.45,.75,.95,1,.95,.75,.45,.2];
@@ -25,6 +25,12 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
   const path=new THREE.Shape();
   points.forEach(([x,y],i)=>{const px=THREE.MathUtils.clamp(x,-.5,.5)*w,py=THREE.MathUtils.clamp(y,-.5,.5)*h;if(i===0)path.moveTo(px,py);else path.lineTo(px,py);});
   path.closePath();
+  cutouts?.forEach(loop=>{
+   if(loop.length<3)return;
+   const hole=new THREE.Path();
+   loop.forEach(([x,y],i)=>{const px=THREE.MathUtils.clamp(x,-.48,.48)*w,py=THREE.MathUtils.clamp(y,-.48,.48)*h;if(i===0)hole.moveTo(px,py);else hole.lineTo(px,py);});
+   hole.closePath();path.holes.push(hole);
+  });
   const geometry=new THREE.ExtrudeGeometry(path,{depth:d,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:Math.min(w,h,d)*.025,bevelThickness:Math.min(w,h,d)*.025,curveSegments:1});
   geometry.translate(0,0,-d/2);geometry.computeVertexNormals();return geometry;
  }
