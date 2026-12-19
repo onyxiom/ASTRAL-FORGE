@@ -12,7 +12,7 @@ type Part={id:string;kind:Kind;name:string;x:number;y:number;z:number;mass:numbe
 type StoredAsset={id:string;name:string;dataUrl:string;position:[number,number,number];rotation:[number,number,number];scale:[number,number,number]};
 type ImportedAsset=StoredAsset&{object:THREE.Group};
 const catalog:Record<Kind,Omit<Part,'id'|'x'|'y'|'z'>>={
- customHull:{kind:'customHull',name:'Coque à profil variable',mass:95,thrust:0,color:0x668da6,size:[8,3,18],profile:[.2,.45,.75,.95,1,.95,.75,.45,.2]},
+ customHull:{kind:'customHull',name:'Coque à sections lissées',mass:95,thrust:0,color:0x668da6,size:[8,3,18],profile:[.2,.45,.75,.95,1,.95,.75,.45,.2]},
  hull:{kind:'hull',name:'Coque profilée',mass:85,thrust:0,color:0x7895a9,size:[8,3,18]},
  block:{kind:'block',name:'Panneau de coque',mass:12,thrust:0,color:0x687f94,size:[2,1,2]},
  wedge:{kind:'wedge',name:'Coque inclinée',mass:15,thrust:0,color:0x71899c,size:[2,1.5,2.5]},

@@ -43,18 +43,52 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
  if(shape==='customHull'){
   const ratios=profile&&profile.length>=2?profile:[.2,.45,.75,.95,1,.95,.75,.45,.2];
   const positions=profilePositions&&profilePositions.length===ratios.length?profilePositions:ratios.map((_,i)=>i/(ratios.length-1));
-  const ordered=ratios.map((ratio,i)=>({ratio,index:i,position:THREE.MathUtils.clamp(Number.isFinite(positions[i])?positions[i]:i/(ratios.length-1),0,1)})).sort((a,b)=>a.position-b.position);
-  const stations=ordered.map(item=>-d/2+d*item.position);
+  const ordered=ratios.map((ratio,i)=>({ratio,index:i,position:THREE.MathUtils.clamp(Number.isFinite(positions[i])?positions[i]:i/(ratios.length-1),0,1),height:profileHeight?.[i]??1}))
+   .sort((a,b)=>a.position-b.position)
+   .filter((item,i,list)=>i===0||item.position-list[i-1].position>1e-4);
+  if(ordered.length<2)return new THREE.BoxGeometry(w,h,d);
   const section=[[-.42,-.5],[.42,-.5],[.5,-.32],[.5,.32],[.42,.5],[-.42,.5],[-.5,.32],[-.5,-.32]];
-  const rings=stations.map((z,i)=>section.map(([x,y])=>new THREE.Vector3(x*w*THREE.MathUtils.clamp(ordered[i].ratio,.1,1.5),y*h*THREE.MathUtils.clamp(profileHeight?.[ordered[i].index]??1,.1,1.5),z)));
-  const vertices:number[]=[];
-  const tri=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3)=>vertices.push(...a.toArray(),...b.toArray(),...c.toArray());
-  for(let r=0;r<rings.length-1;r++)for(let j=0;j<section.length;j++){const k=(j+1)%section.length;const a=rings[r][j],b=rings[r][k],c=rings[r+1][k],e=rings[r+1][j];tri(a,b,c);tri(a,c,e);}
-  const front=new THREE.Vector3(0,0,stations[0]),back=new THREE.Vector3(0,0,stations[stations.length-1]);
-  for(let j=0;j<section.length;j++){const k=(j+1)%section.length;tri(front,rings[0][j],rings[0][k]);tri(back,rings[rings.length-1][k],rings[rings.length-1][j]);}
-  const custom=new THREE.BufferGeometry();custom.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));custom.computeVertexNormals();return custom;
+  const sample=(values:number[],segment:number,t:number)=>{
+   const p0=values[Math.max(0,segment-1)],p1=values[segment],p2=values[segment+1],p3=values[Math.min(values.length-1,segment+2)];
+   const t2=t*t,t3=t2*t;
+   return .5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+  };
+  const widths=ordered.map(item=>THREE.MathUtils.clamp(item.ratio,.1,1.5));
+  const heights=ordered.map(item=>THREE.MathUtils.clamp(item.height,.1,1.5));
+  const rings:{z:number;points:THREE.Vector3[]}[]=[];
+  const subdivisions=8;
+  for(let segment=0;segment<ordered.length-1;segment++){
+   for(let step=0;step<subdivisions;step++){
+    const t=step/subdivisions;
+    const position=THREE.MathUtils.lerp(ordered[segment].position,ordered[segment+1].position,t);
+    const width=THREE.MathUtils.clamp(sample(widths,segment,t),.1,1.5);
+    const height=THREE.MathUtils.clamp(sample(heights,segment,t),.1,1.5);
+    const z=-d/2+d*position;
+    rings.push({z,points:section.map(([x,y])=>new THREE.Vector3(x*w*width,y*h*height,z))});
+   }
+  }
+  const last=ordered[ordered.length-1];
+  rings.push({z:-d/2+d*last.position,points:section.map(([x,y])=>new THREE.Vector3(x*w*widths[widths.length-1],y*h*heights[heights.length-1],-d/2+d*last.position))});
+  const vertices:number[]=[],indices:number[]=[];
+  rings.forEach(ring=>ring.points.forEach(point=>vertices.push(...point.toArray())));
+  const sides=section.length;
+  for(let r=0;r<rings.length-1;r++)for(let j=0;j<sides;j++){
+   const k=(j+1)%sides,a=r*sides+j,b=r*sides+k,c=(r+1)*sides+k,e=(r+1)*sides+j;
+   indices.push(a,b,c,a,c,e);
+  }
+  const frontCenter=vertices.length/3;vertices.push(0,0,rings[0].z);
+  const backCenter=vertices.length/3;vertices.push(0,0,rings[rings.length-1].z);
+  for(let j=0;j<sides;j++){
+   const k=(j+1)%sides;
+   indices.push(frontCenter,j,k);
+   const base=(rings.length-1)*sides;
+   indices.push(backCenter,base+k,base+j);
+  }
+  const custom=new THREE.BufferGeometry();
+  custom.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  custom.setIndex(indices);custom.computeVertexNormals();custom.computeBoundingBox();custom.computeBoundingSphere();
+  return custom;
  }
-
  if(shape==='freeform'){
   const fallback:[number,number][]=[[-.5,-.35],[.2,-.5],[.5,-.1],[.25,.5],[-.35,.35],[-.5,0]];
   const candidate=outline&&validLoop(outline)?outline:fallback;
