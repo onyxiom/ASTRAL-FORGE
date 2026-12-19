@@ -27,6 +27,15 @@ function loopsOverlap(a:[number,number][],b:[number,number][]):boolean{
  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(segmentsCross(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length]))return true;
  return insideLoop(a[0],b)||insideLoop(b[0],a);
 }
+function loopContained(inner:[number,number][],outer:[number,number][]):boolean{
+ if(!inner.every(point=>insideLoop(point,outer)))return false;
+ for(let i=0;i<inner.length;i++){
+  const a=inner[i],b=inner[(i+1)%inner.length],mid:[number,number]=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  if(!insideLoop(mid,outer))return false;
+  for(let j=0;j<outer.length;j++)if(segmentsCross(a,b,outer[j],outer[(j+1)%outer.length]))return false;
+ }
+ return true;
+}
 
 /** Parametric metre-scale part geometry. Every generated geometry is centred on its local origin. */
 export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[],profilePositions?:number[],profileHeight?:number[],outline?:[number,number][],cutouts?:[number,number][][]):THREE.BufferGeometry{
@@ -56,7 +65,7 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
   const accepted:[number,number][][]=[];
   cutouts?.forEach(loop=>{
    const normalized=loop.map(([x,y])=>[THREE.MathUtils.clamp(x,-.48,.48),THREE.MathUtils.clamp(y,-.48,.48)] as [number,number]);
-   if(!validLoop(normalized)||!normalized.every(point=>insideLoop(point,points))||accepted.some(other=>loopsOverlap(other,normalized)))return;
+   if(!validLoop(normalized)||!loopContained(normalized,points)||accepted.some(other=>loopsOverlap(other,normalized)))return;
    const hole=new THREE.Path();
    normalized.forEach(([x,y],i)=>{const px=x*w,py=y*h;if(i===0)hole.moveTo(px,py);else hole.lineTo(px,py);});
    hole.closePath();path.holes.push(hole);accepted.push(normalized);
