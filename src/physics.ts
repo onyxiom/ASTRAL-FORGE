@@ -14,8 +14,8 @@ export interface FlightInput { throttle:number; pitch:number; yaw:number; roll:n
 export interface FlightStats { altitude:number; speed:number; apoapsis:number; periapsis:number; dynamicPressure:number; gravity:number; }
 const MU=3.986004418e14, EARTH_RADIUS=6_371_000, G0=9.80665;
 export const createFlightState=():FlightState=>({
- position:new THREE.Vector3(0,EARTH_RADIUS+1000,0),velocity:new THREE.Vector3(0,0,0),
- attitude:new THREE.Quaternion(),angularVelocity:new THREE.Vector3(),fuelKg:12000,mode:'surface',time:0
+ position:new THREE.Vector3(0,EARTH_RADIUS+150000,0),velocity:new THREE.Vector3(0,0,0),
+ attitude:new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,-1),new THREE.Vector3(0,1,0)),angularVelocity:new THREE.Vector3(),fuelKg:12000,mode:'surface',time:0
 });
 /** Newtonian point-mass integrator with finite propellant and a simple exponential-atmosphere drag model. */
 export function stepFlight(state:FlightState,input:FlightInput,dt:number,massDry:number,thrustN:number,isp:number):FlightState{
@@ -34,6 +34,7 @@ export function stepFlight(state:FlightState,input:FlightInput,dt:number,massDry
  const acceleration=gravityAcc.addScaledVector(forward,actualThrust/mass).add(dragAcc);
  s.velocity.addScaledVector(acceleration,dt);
  s.position.addScaledVector(s.velocity,dt);
+ const nextRadius=s.position.length();if(nextRadius<EARTH_RADIUS+10){const normal=s.position.clone().normalize();s.position.copy(normal.multiplyScalar(EARTH_RADIUS+10));const inward=s.velocity.dot(normal);if(inward<0)s.velocity.addScaledVector(normal,-inward);}
  const turnRate=1.2;
  const delta=new THREE.Quaternion().setFromEuler(new THREE.Euler(input.pitch*turnRate*dt,input.yaw*turnRate*dt,input.roll*turnRate*dt,'XYZ'));
  s.attitude.multiply(delta).normalize();
