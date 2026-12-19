@@ -64,3 +64,6 @@
 .feature-point-row>span{font:8px 'DM Mono';color:#82a8bb}
 .feature-point-row input{min-width:0;width:100%;padding:5px 4px;background:#0a1520;border:1px solid #29485b;border-radius:4px;color:#d9edf6;font:9px 'DM Mono'}
 .feature-point-row input:focus{outline:1px solid #59b9d5;border-color:#59b9d5}
+
+/* Sketch primitive tools */
+.view-controls #sketch-tool-poly,.view-controls #sketch-tool-rect,.view-controls #sketch-tool-circle{border-color:#315d72;color:#91bfd0;background:#0e202c}.view-controls #sketch-tool-poly.active,.view-controls #sketch-tool-rect.active,.view-controls #sketch-tool-circle.active{border-color:#70d9f3;background:#174052;color:#d4f7ff;box-shadow:inset 0 0 0 1px #59b9d5}
