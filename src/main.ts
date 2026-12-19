@@ -222,6 +222,12 @@ function recalculatePocket(part:Part,depth:number){
   feature.depth=depth;if(part.booleanFeature){part.booleanFeature.operation='subtract';part.booleanFeature.second=cutterSnapshot;}
  }finally{geometry.dispose();(cutter.material as THREE.Material).dispose();}
 }
+function removePocketFeature(part:Part){
+ const feature=part.pocketFeature;if(!feature)return;
+ if(!confirm('Supprimer la fonction Poche et restaurer le solide source ?'))return;
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(feature.source.positions,3));geometry.setIndex(feature.source.indices);geometry.computeVertexNormals();geometry.computeBoundingBox();const bounds=geometry.boundingBox;const size=bounds?bounds.getSize(new THREE.Vector3()):new THREE.Vector3(1,1,1);geometry.dispose();
+ checkpoint();part.meshData={positions:[...feature.source.positions],indices:[...feature.source.indices]};part.x=feature.source.position[0];part.y=feature.source.position[1];part.z=feature.source.position[2];part.rotation=[...feature.source.rotation];part.size=[Math.max(.05,size.x),Math.max(.05,size.y),Math.max(.05,size.z)];part.name=part.booleanFeature?.firstName??'Solide restauré';part.pocketFeature=undefined;part.booleanFeature=undefined;rebuild();renderSelection();
+}
 function appendPocketFeatureTree(el:HTMLElement,p:Part){
  if(!p.pocketFeature)return;const panel=document.createElement('div');panel.className='feature-tree';
  const title=document.createElement('b');title.textContent='ARBRE DE CONSTRUCTION';panel.appendChild(title);
@@ -231,7 +237,7 @@ function appendPocketFeatureTree(el:HTMLElement,p:Part){
  const label=document.createElement('label');label.textContent='PROFONDEUR DE DÉCOUPE (m)';const input=document.createElement('input');input.type='number';input.min='.01';input.max='1000';input.step='.05';input.value=String(p.pocketFeature.depth);input.setAttribute('data-pocket-depth','true');label.appendChild(input);panel.appendChild(label);
  const vertices=document.createElement('div');vertices.className='feature-vertices';const vertexTitle=document.createElement('b');vertexTitle.textContent='SOMMETS DE L’ESQUISSE';vertices.appendChild(vertexTitle);
  p.pocketFeature.sketch.forEach((point,index)=>{const row=document.createElement('div');row.className='feature-point-row';const name=document.createElement('span');name.textContent='P'+(index+1);row.appendChild(name);for(let axis=0;axis<2;axis++){const field=document.createElement('label');field.textContent=axis===0?'X':'Y';const coordinate=document.createElement('input');coordinate.type='number';coordinate.step='.01';coordinate.value=String(point[axis]);coordinate.setAttribute('data-pocket-point',String(index));coordinate.setAttribute('data-pocket-axis',String(axis));field.appendChild(coordinate);row.appendChild(field);}vertices.appendChild(row);});panel.appendChild(vertices);
- const hint=document.createElement('small');hint.textContent='Modifie les coordonnées ou la profondeur : la poche est recalculée depuis le solide source enregistré.';panel.appendChild(hint);el.appendChild(panel);
+ const restore=document.createElement('button');restore.type='button';restore.className='secondary';restore.textContent='SUPPRIMER LA POCHE · RESTAURER LE SOLIDE';restore.addEventListener('click',()=>removePocketFeature(p));panel.appendChild(restore);const hint=document.createElement('small');hint.textContent='Modifie les coordonnées ou la profondeur : la poche est recalculée depuis le solide source enregistré. La fonction peut être supprimée sans supprimer le module.';panel.appendChild(hint);el.appendChild(panel);
 }
 function revolveSketch(){
  if(!sketchActive||!sketchClosed||sketchPoints.length<3)return;
