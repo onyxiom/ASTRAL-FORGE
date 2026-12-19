@@ -152,7 +152,7 @@ export function createRevolutionGeometry(profile:[number,number][],segments=64,a
  if(profile.length<3||profile.length>128)throw new Error('Revolution profile must contain 3 to 128 points.');
  if(!Number.isInteger(segments)||segments<8||segments>256)throw new Error('Revolution segments must be between 8 and 256.');
  if(!Number.isFinite(angle)||angle<=0||angle>Math.PI*2+1e-6)throw new Error('Invalid revolution angle.');
- if(profile.some(point=>!Number.isFinite(point[0])||!Number.isFinite(point[1])||point[0]<=.001))throw new Error('Revolution radii must be positive.');
+ if(profile.some(point=>!Number.isFinite(point[0])||!Number.isFinite(point[1])||point[0]<0))throw new Error('Revolution radii must be positive.');
  const points=profile.map(point=>new THREE.Vector2(point[0],point[1]));
  points.push(points[0].clone());
  const geometry=new THREE.LatheGeometry(points,segments,0,angle);
