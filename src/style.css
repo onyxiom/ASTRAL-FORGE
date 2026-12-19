@@ -27,3 +27,32 @@
 
 /* Parametric sketch coordinates and feature history */
 .sketch-dimensions,.feature-tree{display:flex;flex-direction:column;gap:7px;margin:12px 0;padding:11px;border:1px solid #29485b;border-radius:8px;background:#0c1925}.sketch-dimensions>b,.feature-tree>b{font-size:10px;letter-spacing:1px;color:#8dcde2}.sketch-dimensions label{display:grid;grid-template-columns:42px 1fr 1fr;gap:6px;align-items:center;font-size:10px;color:#8ea8b9}.sketch-dimensions input,.feature-tree input{width:100%;min-width:0;background:#101f2d;border:1px solid #29485b;border-radius:4px;padding:6px;color:#e3f3fa}.sketch-dimensions small,.feature-tree small{font-size:10px;line-height:1.45;color:#7892a5}.feature-tree .feature-node{display:flex;gap:9px;align-items:center;padding:7px 8px;border-left:2px solid #3c6175;background:#122231;font-size:11px;color:#a8c0ce}.feature-tree .feature-node.active{border-left-color:#65cfee;color:#e1f8ff;background:#142b3b}.feature-tree>label{display:flex;flex-direction:column;gap:5px;font-size:10px;color:#8ea8b9}
+
+/* 0.7 — immersive application start menu */
+.start-menu{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 76% 48%,#102b3b 0,#09131e 42%,#060a10 78%);color:#e4f2fa;transition:opacity .3s,transform .3s}
+.start-menu.closing{opacity:0;transform:scale(1.025);pointer-events:none}
+.start-grid{position:absolute;inset:0;opacity:.22;background-image:linear-gradient(#37607830 1px,transparent 1px),linear-gradient(90deg,#37607830 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,transparent,#000 45%,#000)}
+.start-content{position:relative;z-index:2;width:min(560px,calc(100vw - 48px));margin-left:min(-34vw,-120px);padding:36px 0}
+.start-brand{display:flex;align-items:center;gap:12px;font:700 19px 'Barlow Condensed';letter-spacing:3px}
+.start-brand b{color:#71cce8}
+.start-mark{width:38px;height:38px;display:grid;place-items:center;border:1px solid #65c6e4;color:#8ce5ff;font:800 25px 'Barlow Condensed';transform:skew(-8deg);box-shadow:0 0 25px #49b7d52b}
+.start-kicker{margin-top:62px;color:#75b9d1;font:9px 'DM Mono';letter-spacing:2px}
+.start-content h1{font:600 clamp(48px,6vw,76px)/.92 'Barlow Condensed';letter-spacing:1px;margin:17px 0 20px}
+.start-content h1 span{color:#6ac7e3}
+.start-description{max-width:390px;color:#8da5b7;font-size:13px;line-height:1.8;margin-bottom:32px}
+.start-actions{display:grid;gap:9px;max-width:440px}
+.start-actions button{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;border:1px solid #294457;background:#0d1b27d9;color:#b8d2df;transition:.18s}
+.start-actions button>span:first-child{width:26px;color:#74cde7;font-size:18px;text-align:center}
+.start-actions button b{display:block;font:600 11px 'DM Mono';letter-spacing:.8px}
+.start-actions button small{display:block;margin-top:5px;color:#6f899b;font-size:10px}
+.start-actions button>i{margin-left:auto;color:#6f9db2;font-style:normal}
+.start-actions button:hover{border-color:#67c9e6;background:#142b3a;transform:translateX(4px)}
+.start-actions .start-primary{border-color:#5db9d6;background:linear-gradient(100deg,#174154,#102a39);color:#e4f8ff}
+.start-actions .start-primary>span:first-child{color:#9cecff}
+.start-footer{display:flex;justify-content:space-between;max-width:440px;margin-top:42px;padding-top:13px;border-top:1px solid #233b4b;color:#58778b;font:8px 'DM Mono';letter-spacing:1px}
+.start-footer i{display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#57d3a2;box-shadow:0 0 8px #57d3a2}
+.start-orbit{position:absolute;right:-12vw;top:50%;width:min(68vw,850px);aspect-ratio:1;border:1px solid #4d9fbd30;border-radius:50%;transform:translateY(-50%) rotate(-24deg);box-shadow:inset 0 0 90px #3284a30b,0 0 90px #3284a30b}
+.orbit-two{width:min(52vw,650px);right:-2vw;border-style:dashed;border-color:#65c6e421;transform:translateY(-50%) rotate(32deg)}
+.start-ship{position:absolute;right:13vw;top:50%;transform:translateY(-50%) rotate(-18deg);font:800 clamp(130px,23vw,300px)/1 'Barlow Condensed';letter-spacing:-.12em;color:#b9e8f5;text-shadow:0 0 50px #54b7d655,0 18px 70px #000;opacity:.13;pointer-events:none}
+.start-ship span{color:#4bb8dc}
+@media(max-width:850px){.start-content{margin:0;padding:24px 0}.start-kicker{margin-top:45px}.start-orbit{right:-55vw;width:120vw}.orbit-two{right:-42vw;width:95vw}.start-ship{right:-10vw;opacity:.08}.start-footer{margin-top:28px}}
