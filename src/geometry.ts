@@ -3,17 +3,17 @@ import * as THREE from 'three';
 export type ShapeKind='customHull'|'hull'|'block'|'wedge'|'nose'|'wing'|'cylinder'|'room'|'corridor'|'engine'|'reactor'|'cockpit'|'turret';
 
 /** Parametric metre-scale part geometry. Every generated geometry is centred on its local origin. */
-export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:[number,number,number,number,number]):THREE.BufferGeometry{
+export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[]):THREE.BufferGeometry{
  const [w,h,d]=size;
  if(shape==='customHull'){
-  const ratios=profile??[.25,.72,1,.72,.25];
-  const stations=[-d/2,-d/4,0,d/4,d/2];
+  const ratios=profile&&profile.length>=2?profile:[.2,.45,.75,.95,1,.95,.75,.45,.2];
+  const stations=ratios.map((_,i)=>-d/2+(d*i)/(ratios.length-1));
   const section=[[-.42,-.5],[.42,-.5],[.5,-.32],[.5,.32],[.42,.5],[-.42,.5],[-.5,.32],[-.5,-.32]];
-  const rings=stations.map((z,i)=>section.map(([x,y])=>new THREE.Vector3(x*w*ratios[i],y*h,z)));
+  const rings=stations.map((z,i)=>section.map(([x,y])=>new THREE.Vector3(x*w*THREE.MathUtils.clamp(ratios[i],.1,1.5),y*h,z)));
   const vertices:number[]=[];
   const tri=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3)=>vertices.push(...a.toArray(),...b.toArray(),...c.toArray());
   for(let r=0;r<rings.length-1;r++)for(let j=0;j<section.length;j++){const k=(j+1)%section.length;const a=rings[r][j],b=rings[r][k],c=rings[r+1][k],e=rings[r+1][j];tri(a,b,c);tri(a,c,e);}
-  const front=new THREE.Vector3(0,0,-d/2),back=new THREE.Vector3(0,0,d/2);
+  const front=new THREE.Vector3(0,0,stations[0]),back=new THREE.Vector3(0,0,stations[stations.length-1]);
   for(let j=0;j<section.length;j++){const k=(j+1)%section.length;tri(front,rings[0][j],rings[0][k]);tri(back,rings[4][k],rings[4][j]);}
   const custom=new THREE.BufferGeometry();custom.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));custom.computeVertexNormals();return custom;
  }
