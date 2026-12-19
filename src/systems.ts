@@ -2,7 +2,9 @@ export interface ShipSystemsInput { reactorKw:number; batteryKwh:number; battery
 export interface ShipSystemsState { batteryCharge:number; temperatureC:number; pressureKpa:number; oxygenKg:number; powerBalanceKw:number; powerFraction:number; }
 export function stepSystems(input:ShipSystemsInput,state:ShipSystemsState,dt:number):ShipSystemsState{
  const generation=input.reactorKw+input.solarKw, balance=generation-input.loadKw;
- const charge= Math.max(0,Math.min(1,state.batteryCharge+balance*dt/3600/Math.max(.1,input.batteryKwh)));\n const batterySupply=balance<0?Math.min(-balance,input.batteryKwh*state.batteryCharge*3600/Math.max(1,dt)):0;\n const availablePower=generation+batterySupply;
+ const charge= Math.max(0,Math.min(1,state.batteryCharge+balance*dt/3600/Math.max(.1,input.batteryKwh)));
+ const batterySupply=balance<0?Math.min(-balance,input.batteryKwh*state.batteryCharge*3600/Math.max(1,dt)):0;
+ const availablePower=generation+batterySupply;
  const thermalLoad=Math.max(0,input.loadKw)*.018+Math.max(0,input.reactorKw)*.025;
  const temperature=state.temperatureC+(thermalLoad-input.radiatorKw*.04)*dt/60;
  const oxygenUse=input.crew*.00084*dt/3600;
