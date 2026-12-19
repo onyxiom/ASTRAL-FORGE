@@ -157,7 +157,7 @@ export function createRevolutionGeometry(
 ):THREE.BufferGeometry{
  const safeSegments=Math.max(12,Math.min(256,Math.floor(segments)||64));
  const safeAngle=THREE.MathUtils.clamp(angle,Math.PI/18,Math.PI*2);
- if(profile.length<3||profile.some(([radius,height])=>!Number.isFinite(radius)||!Number.isFinite(height)||radius<0)){
+ if(profile.length<3||profile.some(([radius,height])=>!Number.isFinite(radius)||!Number.isFinite(height)||radius<0)||!validLoop(profile)){
   return new THREE.BufferGeometry();
  }
  const points=profile.map(([radius,height])=>new THREE.Vector2(radius,height));
