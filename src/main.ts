@@ -20,7 +20,11 @@ let parts:Part[] = [
  {id:'wing-l',...catalog.wing,x:-2,y:0,z:-.2},
  {id:'wing-r',...catalog.wing,x:2,y:0,z:-.2}
 ];
-let selected:string|null=null, active:PartKind='hull', counter=0, snap=true;\nconst undoStack:Part[][]=[], redoStack:Part[][]=[];\nfunction checkpoint(){undoStack.push(parts.map(p=>({...p})));if(undoStack.length>80)undoStack.shift();redoStack.length=0;}\nfunction undo(){if(!undoStack.length)return;redoStack.push(parts.map(p=>({...p})));parts=undoStack.pop()!;selected=null;rebuild();renderSelection();}\nfunction redo(){if(!redoStack.length)return;undoStack.push(parts.map(p=>({...p})));parts=redoStack.pop()!;selected=null;rebuild();renderSelection();}
+let selected:string|null=null, active:PartKind='hull', counter=0, snap=true;
+const undoStack:Part[][]=[], redoStack:Part[][]=[];
+function checkpoint(){undoStack.push(parts.map(p=>({...p})));if(undoStack.length>80)undoStack.shift();redoStack.length=0;}
+function undo(){if(!undoStack.length)return;redoStack.push(parts.map(p=>({...p})));parts=undoStack.pop()!;selected=null;rebuild();renderSelection();}
+function redo(){if(!redoStack.length)return;undoStack.push(parts.map(p=>({...p})));parts=redoStack.pop()!;selected=null;rebuild();renderSelection();}
 const app=document.querySelector<HTMLDivElement>('#app')!;
 app.innerHTML=`
 <header class="topbar"><div class="brand"><div class="brand-mark">A</div><div><b>ASTRAL <span>FORGE</span></b><small>SHIP CONSTRUCTION SYSTEMS</small></div></div><div class="project"><span class="live-dot"></span> CHANTIER 01 <i>/</i> PROTOTYPE <span class="save-state">LOCAL SESSION</span></div><div class="top-actions"><button id="undo" title="Annuler">↶</button><button id="redo" title="Rétablir">↷</button><button id="save" class="outline">EXPORTER JSON</button><button id="load" class="primary">IMPORTER</button><input id="file" type="file" accept="application/json" hidden></div></header>
