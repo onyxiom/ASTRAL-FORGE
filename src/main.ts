@@ -197,7 +197,7 @@ function cutSketchPocket(){
  try{
   const shape=new THREE.Shape();shape.moveTo(sketchPoints[0].x,sketchPoints[0].y);for(let i=1;i<sketchPoints.length;i++)shape.lineTo(sketchPoints[i].x,sketchPoints[i].y);shape.closePath();
   const cutterGeometry=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:32,steps:1});
-  const {u,v,normal}=sketchBasis(sketchPlaneAxis);const inward=normal.clone().negate();const cutterMatrix=new THREE.Matrix4().makeBasis(u,v,inward);cutterMatrix.setPosition(sketchOrigin());cutterGeometry.applyMatrix4(cutterMatrix);cutterGeometry.computeVertexNormals();
+  const {u,v,normal}=sketchBasis(sketchPlaneAxis);const inward=normal.clone().negate();const cutterMatrix=new THREE.Matrix4().makeBasis(u,v,inward);cutterMatrix.setPosition(sketchOrigin());cutterGeometry.applyMatrix4(cutterMatrix);if(cutterGeometry.index){const indices=cutterGeometry.index.array;for(let i=0;i<indices.length;i+=3){const swap=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=swap;}cutterGeometry.index.needsUpdate=true;}cutterGeometry.computeVertexNormals();
   const cutterMesh=new THREE.Mesh(cutterGeometry,new THREE.MeshStandardMaterial({side:THREE.DoubleSide}));
   const sourceSnapshot=snapshotMesh(sourceMesh),cutterSnapshot=snapshotMesh(cutterMesh);cutterGeometry.dispose();(cutterMesh.material as THREE.Material).dispose();
   const result=evaluateBooleanSnapshots(sourceSnapshot,cutterSnapshot,'subtract');
