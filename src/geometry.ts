@@ -38,7 +38,7 @@ function loopContained(inner:[number,number][],outer:[number,number][]):boolean{
 }
 
 /** Parametric metre-scale part geometry. Every generated geometry is centred on its local origin. */
-export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[],profilePositions?:number[],profileHeight?:number[],outline?:[number,number][],cutouts?:[number,number][][]):THREE.BufferGeometry{
+export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[],profilePositions?:number[],profileHeight?:number[],outline?:[number,number][],cutouts?:[number,number][][],bevelRatio?:number,bevelSegments=2):THREE.BufferGeometry{
  const [w,h,d]=size;
  if(shape==='customHull'){
   const ratios=profile&&profile.length>=2?profile:[.2,.45,.75,.95,1,.95,.75,.45,.2];
@@ -104,7 +104,7 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
    normalized.forEach(([x,y],i)=>{const px=x*w,py=y*h;if(i===0)hole.moveTo(px,py);else hole.lineTo(px,py);});
    hole.closePath();path.holes.push(hole);accepted.push(normalized);
   });
-  const geometry=new THREE.ExtrudeGeometry(path,{depth:d,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:Math.min(w,h,d)*.025,bevelThickness:Math.min(w,h,d)*.025,curveSegments:1});
+  const bevel=Math.min(w,h,d)*THREE.MathUtils.clamp(bevelRatio??.025,0,.2);const geometry=new THREE.ExtrudeGeometry(path,{depth:d,steps:1,bevelEnabled:bevel>1e-5,bevelSegments:Math.round(THREE.MathUtils.clamp(bevelSegments,1,8)),bevelSize:bevel,bevelThickness:bevel,curveSegments:1});
   geometry.translate(0,0,-d/2);geometry.computeVertexNormals();return geometry;
  }
  if(shape==='hull'){
