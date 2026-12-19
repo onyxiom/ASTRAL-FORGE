@@ -67,3 +67,5 @@
 
 /* Sketch primitive tools */
 .view-controls #sketch-tool-poly,.view-controls #sketch-tool-rect,.view-controls #sketch-tool-circle{border-color:#315d72;color:#91bfd0;background:#0e202c}.view-controls #sketch-tool-poly.active,.view-controls #sketch-tool-rect.active,.view-controls #sketch-tool-circle.active{border-color:#70d9f3;background:#174052;color:#d4f7ff;box-shadow:inset 0 0 0 1px #59b9d5}
+
+.view-controls #sketch-revolve{border-color:#8b7443;color:#f0d49a;background:#292316}.view-controls #sketch-revolve:hover{border-color:#d5ae60;color:#fff0c8}
