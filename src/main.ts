@@ -389,6 +389,23 @@ function appendFreeformEditor(el:HTMLElement,p:Part){
  });
  const holeActions=document.createElement('div');holeActions.className='profile-actions';
  const addHole=document.createElement('button');addHole.type='button';addHole.className='secondary';addHole.textContent='+ AJOUTER UNE OUVERTURE';addHole.onclick=()=>{checkpoint();p.cutouts??=[];if(p.cutouts.length>=8)return;p.cutouts.push([[-.12,-.12],[.12,-.12],[.12,.12],[-.12,.12]]);rebuild();renderSelection();};
+ const addCircleHole=document.createElement('button');addCircleHole.type='button';addCircleHole.className='secondary';addCircleHole.textContent='+ PERÇAGE CIRCULAIRE';addCircleHole.onclick=()=>{
+  if((p.cutouts?.length??0)>=8){alert('Maximum de 8 ouvertures par pièce.');return;}
+  const diameter=Number(prompt('Diamètre du perçage (m) :','0.30'));if(!Number.isFinite(diameter)||diameter<=0)return;
+  const x=Number(prompt('Position X depuis le centre de la pièce (m) :','0'));if(!Number.isFinite(x))return;
+  const y=Number(prompt('Position Y depuis le centre de la pièce (m) :','0'));if(!Number.isFinite(y))return;
+  const radiusX=diameter/(2*p.size[0]),radiusY=diameter/(2*p.size[1]);
+  if(radiusX>=.48||radiusY>=.48){alert('Le diamètre est trop grand pour cette pièce.');return;}
+  const center:[number,number]=[x/p.size[0],y/p.size[1]];
+  const outlinePoints=p.outline??[[-.5,-.35],[.2,-.5],[.5,-.1],[.25,.5],[-.35,.35],[-.5,0]];
+  const inside=(point:[number,number])=>{let hit=false;for(let a=0,b=outlinePoints.length-1;a<outlinePoints.length;b=a++){const u=outlinePoints[a],v=outlinePoints[b];if((u[1]>point[1])!==(v[1]>point[1])&&point[0]<(v[0]-u[0])*(point[1]-u[1])/(v[1]-u[1])+u[0])hit=!hit;}return hit;};
+  const circle:[number,number][]=[];for(let n=0;n<48;n++){const angle=n*Math.PI*2/48;circle.push([center[0]+Math.cos(angle)*radiusX,center[1]+Math.sin(angle)*radiusY]);}
+  if(!circle.every(point=>inside(point))){alert('Le perçage doit rester entièrement à l’intérieur du contour de la pièce.');return;}
+  const existing=p.cutouts??[];
+  const overlaps=existing.some(loop=>inside([center[0],center[1]])&&loop.some(point=>Math.hypot((point[0]-center[0])*p.size[0],(point[1]-center[1])*p.size[1])<diameter));
+  if(overlaps){alert('Ce perçage semble chevaucher une ouverture existante.');return;}
+  checkpoint();p.cutouts??=[];p.cutouts.push(circle);rebuild();renderSelection();
+ };
  const removeHole=document.createElement('button');removeHole.type='button';removeHole.className='secondary';removeHole.textContent='− RETIRER UNE OUVERTURE';removeHole.disabled=holes.length===0;removeHole.onclick=()=>{if(!p.cutouts?.length)return;checkpoint();p.cutouts.pop();rebuild();renderSelection();};
  holeActions.append(addHole,removeHole);panel.appendChild(holeActions);
  const note=document.createElement('small');note.textContent='Coordonnées relatives : −0,5 à +0,5. Contours simples obligatoires. Les ouvertures doivent rester entièrement dans la surface, sans se croiser.';panel.appendChild(note);
