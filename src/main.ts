@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createPartGeometry, type ShapeKind } from './geometry';
+import { createPartGeometry, createRevolutionGeometry, type ShapeKind } from './geometry';
 import { createFlightState, stepFlight, flightStats, EARTH_R, type FlightInput } from './physics';
 import { stepSystems, initialSystemsState } from './systems';
 import './style.css';
@@ -190,6 +190,7 @@ function appendRevolutionTree(el:HTMLElement,p:Part){
  el.insertBefore(panel,el.querySelector('.selection-actions'));
 }
 function appendFeatureTree(el:HTMLElement,p:Part){
+ if(p.feature?.type!=='extrusion')return;
  const panel=document.createElement('div');panel.className='feature-tree';
  const title=document.createElement('b');title.textContent='ARBRE DE CONSTRUCTION';panel.appendChild(title);
  const sketch=document.createElement('div');sketch.className='feature-node';sketch.innerHTML='<span>▱</span><span>Esquisse 01 · Profil fermé</span>';panel.appendChild(sketch);
