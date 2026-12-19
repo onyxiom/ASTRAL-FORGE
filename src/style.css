@@ -85,3 +85,6 @@
 .assembly-mate select,.assembly-mate input{width:100%;padding:7px;background:#09121b;border:1px solid #34546a;border-radius:4px;color:#e0edf5;font:9px 'DM Mono';box-sizing:border-box}.mate-value-label{display:grid;gap:4px;color:#8aa2b2;font:8px 'DM Mono'}
 
 .assembly-mate .mate-limits{display:grid;grid-template-columns:1fr 1fr;gap:6px}.assembly-mate .mate-limits label{display:grid;gap:3px;color:#8aa2b2;font:8px 'DM Mono'}
+
+/* 1.0 — named subassembly groups */
+.manifest-group{display:grid;gap:3px;margin:5px 0 8px}.manifest-group-title{display:flex;justify-content:space-between;align-items:center;padding:6px 7px;border-bottom:1px solid #294454;color:#83b8cc;font:8px 'DM Mono';letter-spacing:.55px;text-transform:uppercase}.manifest-group-title b{color:#64869a;font-weight:400}.manifest-row{margin-left:7px;width:calc(100% - 7px)}.part-name-field small{font:7px/1.45 'DM Mono';color:#68869a;letter-spacing:0;text-transform:none}
