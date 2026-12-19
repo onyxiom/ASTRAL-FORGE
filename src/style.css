@@ -67,3 +67,6 @@
 
 /* Sketch primitive tools */
 .view-controls #sketch-tool-poly,.view-controls #sketch-tool-rect,.view-controls #sketch-tool-circle{border-color:#315d72;color:#91bfd0;background:#0e202c}.view-controls #sketch-tool-poly.active,.view-controls #sketch-tool-rect.active,.view-controls #sketch-tool-circle.active{border-color:#70d9f3;background:#174052;color:#d4f7ff;box-shadow:inset 0 0 0 1px #59b9d5}
+
+/* Sketch solver controls */
+.sketch-constraints{display:grid;gap:5px;margin-top:10px;padding-top:9px;border-top:1px solid #263b4a}.sketch-constraints>b,.feature-constraint-summary>small{color:#79a9bd;font:7px 'DM Mono';letter-spacing:.6px}.sketch-constraints label{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px;color:#8ea8b9;font:8px 'DM Mono'}.sketch-constraints select{width:100%;padding:6px;background:#101f2d;border:1px solid #29485b;border-radius:4px;color:#dcebf4;font:8px 'DM Mono'}.feature-constraint-summary{display:grid;gap:5px;padding:8px 0;border-top:1px solid #263d4d}.feature-constraint-summary span{color:#9ab7c8;font:8px 'DM Mono'}
