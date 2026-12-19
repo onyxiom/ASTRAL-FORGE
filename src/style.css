@@ -95,3 +95,6 @@
 
 /* 1.2 — on-model distance measurements */
 .measure-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}.measure-label{position:absolute;transform:translate(-50%,-50%);padding:4px 7px;border:1px solid #4e9bb2;border-radius:3px;background:rgba(7,18,27,.92);color:#9cecff;font:9px 'DM Mono';white-space:nowrap;box-shadow:0 0 12px rgba(62,173,207,.18)}
+
+/* 1.3 — selectable engineering reference planes */
+.view-controls #ref-xy,.view-controls #ref-xz,.view-controls #ref-yz,.view-controls #ref-axes{border-color:#315d72;color:#91bfd0;background:#0e202c}.view-controls #ref-xy.active,.view-controls #ref-xz.active,.view-controls #ref-yz.active,.view-controls #ref-axes.active{border-color:#70d9f3;background:#174052;color:#d4f7ff;box-shadow:inset 0 0 0 1px #59b9d5}
