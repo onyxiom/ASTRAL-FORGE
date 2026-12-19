@@ -78,7 +78,37 @@ function rebuild(){transform.detach();shipGroup.clear();meshes.clear();for(const
  if(p.kind==='room'||p.kind==='corridor'){const inside=new THREE.Mesh(new THREE.BoxGeometry(p.size[0]-.2,p.size[1]-.2,p.size[2]-.2),new THREE.MeshBasicMaterial({color:0x153346,wireframe:true,transparent:true,opacity:.18}));inside.name='interior-wire';m.add(inside);inside.visible=interior;}
  }for(const asset of importedAssets){shipGroup.add(asset.object);meshes.set(asset.id,asset.object);}updateSelection();updateStats();attachTransform();persistProject();}
 function attachTransform(){const mesh=selected?meshes.get(selected):undefined;if(mesh&&!interior&&!flightMode){transform.attach(mesh);transform.setTranslationSnap(snap?1:null);transform.setRotationSnap(snap?THREE.MathUtils.degToRad(15):null);transform.setScaleSnap(snap?.25:null);}else transform.detach();}
-function persistProject(){try{const assets:StoredAsset[]=importedAssets.map(({id,name,dataUrl,object})=>({id,name,dataUrl,position:[object.position.x,object.position.y,object.position.z],rotation:[object.rotation.x,object.rotation.y,object.rotation.z],scale:[object.scale.x,object.scale.y,object.scale.z]}));localStorage.setItem('astral-forge-project-v1',JSON.stringify({name:'VESSEL-001',unit:'metre',parts,assets}));}catch(error){console.warn('Autosave unavailable (storage quota may be full):',error);}}
+let saveTimer:number|undefined;
+const PROJECT_DB='astral-forge-storage',PROJECT_STORE='projects',PROJECT_KEY='active-vessel';
+function openProjectDatabase():Promise<IDBDatabase>{
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('IndexedDB unavailable'));return;}
+  const request=indexedDB.open(PROJECT_DB,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(PROJECT_STORE))db.createObjectStore(PROJECT_STORE);};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error??new Error('Database open failed'));
+ });
+}
+function projectSnapshot(){const assets:StoredAsset[]=importedAssets.map(({id,name,dataUrl,object})=>({id,name,dataUrl,position:[object.position.x,object.position.y,object.position.z],rotation:[object.rotation.x,object.rotation.y,object.rotation.z],scale:[object.scale.x,object.scale.y,object.scale.z]}));return {name:'VESSEL-001',unit:'metre',parts:cloneParts(parts),assets};}
+function persistProject(){
+ if(saveTimer!==undefined)window.clearTimeout(saveTimer);
+ saveTimer=window.setTimeout(async()=>{
+  saveTimer=undefined;const snapshot=projectSnapshot();
+  try{const db=await openProjectDatabase();await new Promise<void>((resolve,reject)=>{const tx=db.transaction(PROJECT_STORE,'readwrite');tx.objectStore(PROJECT_STORE).put(snapshot,PROJECT_KEY);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error??new Error('Autosave transaction failed'));tx.onabort=()=>reject(tx.error??new Error('Autosave transaction aborted'));});db.close();}
+  catch(error){try{localStorage.setItem('astral-forge-project-v1',JSON.stringify(snapshot));}catch(fallbackError){console.warn('Autosave unavailable:',error,fallbackError);}}
+ },350);
+}
+async function hydrateProject(){
+ try{
+  const db=await openProjectDatabase();
+  const saved=await new Promise<any>((resolve,reject)=>{const request=db.transaction(PROJECT_STORE,'readonly').objectStore(PROJECT_STORE).get(PROJECT_KEY);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error??new Error('Project read failed'));});
+  db.close();
+  if(!saved||!Array.isArray(saved.parts))return;
+  parts=saved.parts.filter((p:Part)=>p&&typeof p.id==='string'&&Array.isArray(p.size)&&p.size.length===3&&p.size.every(Number.isFinite));
+  importedAssets.splice(0,importedAssets.length);
+  pendingAssets=Array.isArray(saved.assets)?saved.assets.filter((a:StoredAsset)=>a&&typeof a.id==='string'&&typeof a.dataUrl==='string'&&a.dataUrl.startsWith('data:')&&Array.isArray(a.position)&&Array.isArray(a.rotation)&&Array.isArray(a.scale)):[];
+  selected=null;rebuild();pendingAssets.forEach(restoreAsset);pendingAssets=[];renderSelection();
+ }catch(error){console.warn('IndexedDB project restore unavailable; using local backup:',error);}
+}
 function setTool(mode:'translate'|'rotate'|'scale'){transform.setMode(mode);for(const [id,value] of [['tool-move','translate'],['tool-rotate','rotate'],['tool-scale','scale']] as const)document.getElementById(id)?.classList.toggle('active',value===mode);}
 transform.addEventListener('dragging-changed',(event)=>{dragging=Boolean((event as unknown as {value:boolean}).value);});
 transform.addEventListener('mouseDown',()=>checkpoint());
@@ -148,7 +178,7 @@ function restoreAsset(data:StoredAsset){const loader=new GLTFLoader();loader.par
 document.getElementById('model-file')!.addEventListener('change',e=>{const input=e.target as HTMLInputElement;const file=input.files?.[0];if(!file)return;if(file.size>3_500_000){alert('Ce modèle dépasse 3,5 Mo. Réduis sa taille dans Blender avant import pour éviter de saturer la sauvegarde locale.');input.value='';return;}const reader=new FileReader();reader.onload=()=>{const dataUrl=String(reader.result);const id=`asset-${++counter}`;restoreAsset({id,name:file.name.replace(/\.glb$/i,''),dataUrl,position:[0,0,0],rotation:[0,0,0],scale:[1,1,1]});selected=id;renderSelection();};reader.onerror=()=>alert('Impossible de lire ce fichier.');reader.readAsDataURL(file);input.value='';});
 document.getElementById('file')!.addEventListener('change',async e=>{const f=(e.target as HTMLInputElement).files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.parts))throw new Error('Invalid');checkpoint();parts=data.parts;if(Array.isArray(data.assets)){importedAssets.splice(0,importedAssets.length);data.assets.filter((a:StoredAsset)=>a&&typeof a.id==='string'&&typeof a.dataUrl==='string'&&a.dataUrl.startsWith('data:')).forEach((a:StoredAsset)=>restoreAsset(a));}selected=null;rebuild();renderSelection();}catch{alert('Fichier invalide.');}});
 try{const saved=localStorage.getItem('astral-forge-project-v1');if(saved){const project=JSON.parse(saved);if(Array.isArray(project.parts)&&project.parts.every((p:Part)=>p&&typeof p.id==='string'&&p.size?.length===3&&p.size.every((n:number)=>Number.isFinite(n))))parts=project.parts;if(Array.isArray(project.assets))pendingAssets=project.assets.filter((a:StoredAsset)=>a&&typeof a.id==='string'&&typeof a.dataUrl==='string'&&a.dataUrl.startsWith('data:')&&Array.isArray(a.position)&&Array.isArray(a.rotation)&&Array.isArray(a.scale));}}catch(error){console.warn('Autosave recovery failed:',error);}
-renderCatalog();rebuild();pendingAssets.forEach(restoreAsset);pendingAssets=[];renderSelection();
+renderCatalog();rebuild();pendingAssets.forEach(restoreAsset);pendingAssets=[];renderSelection();void hydrateProject();
 let installPrompt:Event|undefined;
 window.addEventListener('beforeinstallprompt',(event:Event)=>{event.preventDefault();installPrompt=event;const button=document.getElementById('install-app') as HTMLButtonElement;button.hidden=false;});
 document.getElementById('install-app')?.addEventListener('click',async()=>{if(!installPrompt)return;const promptEvent=installPrompt as Event & {prompt:()=>Promise<void>;userChoice:Promise<unknown>};await promptEvent.prompt();await promptEvent.userChoice;installPrompt=undefined;(document.getElementById('install-app') as HTMLButtonElement).hidden=true;});
