@@ -92,3 +92,6 @@
 
 /* 1.1 — editable physically based material appearance */
 .material-editor{display:grid;gap:7px;margin:11px 0;padding:10px;background:#0b1721;border:1px solid #315065;border-radius:5px}.material-editor>b{color:#8ac8e2;font:7px 'DM Mono';letter-spacing:.8px}.material-editor label{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px;color:#91a9b8;font:8px 'DM Mono'}.material-editor input,.material-editor select{width:100%;min-width:0;box-sizing:border-box;padding:6px;background:#09121b;border:1px solid #34546a;border-radius:4px;color:#e0edf5;font:9px 'DM Mono'}.material-editor input[type=color]{height:29px;padding:2px}.material-editor small{color:#718c9e;font:8px/1.5 'DM Mono'}
+
+/* 1.2 — on-model distance measurements */
+.measure-overlay{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4}.measure-label{position:absolute;transform:translate(-50%,-50%);padding:4px 7px;border:1px solid #4e9bb2;border-radius:3px;background:rgba(7,18,27,.92);color:#9cecff;font:9px 'DM Mono';white-space:nowrap;box-shadow:0 0 12px rgba(62,173,207,.18)}
