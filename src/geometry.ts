@@ -2,6 +2,32 @@ import * as THREE from 'three';
 
 export type ShapeKind='customHull'|'hull'|'block'|'wedge'|'nose'|'wing'|'cylinder'|'room'|'corridor'|'engine'|'reactor'|'cockpit'|'turret'|'sphere'|'cone'|'torus'|'pipe'|'dome'|'solarPanel'|'radiator'|'landingGear'|'cargoBay'|'antenna'|'freeform';
 
+
+function polygonArea(loop:[number,number][]):number{return loop.reduce((sum,p,i)=>{const q=loop[(i+1)%loop.length];return sum+p[0]*q[1]-q[0]*p[1];},0)/2;}
+function orientation(a:[number,number],b:[number,number],c:[number,number]):number{return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function segmentsCross(a:[number,number],b:[number,number],c:[number,number],d:[number,number]):boolean{
+ const eps=1e-8,o1=orientation(a,b,c),o2=orientation(a,b,d),o3=orientation(c,d,a),o4=orientation(c,d,b);
+ return ((o1>eps&&o2< -eps)||(o1< -eps&&o2>eps))&&((o3>eps&&o4< -eps)||(o3< -eps&&o4>eps));
+}
+function validLoop(loop:[number,number][]):boolean{
+ if(loop.length<3||loop.length>64||loop.some(p=>!Number.isFinite(p[0])||!Number.isFinite(p[1])))return false;
+ if(Math.abs(polygonArea(loop))<1e-5)return false;
+ for(let i=0;i<loop.length;i++)for(let j=i+1;j<loop.length;j++){
+  if(j===i||j===(i+1)%loop.length||i===(j+1)%loop.length)continue;
+  if(segmentsCross(loop[i],loop[(i+1)%loop.length],loop[j],loop[(j+1)%loop.length]))return false;
+ }
+ return true;
+}
+function insideLoop(point:[number,number],loop:[number,number][]):boolean{
+ let inside=false;for(let i=0,j=loop.length-1;i<loop.length;j=i++){
+  const a=loop[i],b=loop[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside;
+ }return inside;
+}
+function loopsOverlap(a:[number,number][],b:[number,number][]):boolean{
+ for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(segmentsCross(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length]))return true;
+ return insideLoop(a[0],b)||insideLoop(b[0],a);
+}
+
 /** Parametric metre-scale part geometry. Every generated geometry is centred on its local origin. */
 export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[],profilePositions?:number[],profileHeight?:number[],outline?:[number,number][],cutouts?:[number,number][][]):THREE.BufferGeometry{
  const [w,h,d]=size;
@@ -21,15 +47,19 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
  }
 
  if(shape==='freeform'){
-  const points=outline&&outline.length>=3?outline:[[-.5,-.35],[.2,-.5],[.5,-.1],[.25,.5],[-.35,.35],[-.5,0]];
+  const fallback:[number,number][]=[[-.5,-.35],[.2,-.5],[.5,-.1],[.25,.5],[-.35,.35],[-.5,0]];
+  const candidate=outline&&validLoop(outline)?outline:fallback;
+  const points=candidate.map(([x,y])=>[THREE.MathUtils.clamp(x,-.5,.5),THREE.MathUtils.clamp(y,-.5,.5)] as [number,number]);
   const path=new THREE.Shape();
-  points.forEach(([x,y],i)=>{const px=THREE.MathUtils.clamp(x,-.5,.5)*w,py=THREE.MathUtils.clamp(y,-.5,.5)*h;if(i===0)path.moveTo(px,py);else path.lineTo(px,py);});
+  points.forEach(([x,y],i)=>{const px=x*w,py=y*h;if(i===0)path.moveTo(px,py);else path.lineTo(px,py);});
   path.closePath();
+  const accepted:[number,number][][]=[];
   cutouts?.forEach(loop=>{
-   if(loop.length<3)return;
+   const normalized=loop.map(([x,y])=>[THREE.MathUtils.clamp(x,-.48,.48),THREE.MathUtils.clamp(y,-.48,.48)] as [number,number]);
+   if(!validLoop(normalized)||!normalized.every(point=>insideLoop(point,points))||accepted.some(other=>loopsOverlap(other,normalized)))return;
    const hole=new THREE.Path();
-   loop.forEach(([x,y],i)=>{const px=THREE.MathUtils.clamp(x,-.48,.48)*w,py=THREE.MathUtils.clamp(y,-.48,.48)*h;if(i===0)hole.moveTo(px,py);else hole.lineTo(px,py);});
-   hole.closePath();path.holes.push(hole);
+   normalized.forEach(([x,y],i)=>{const px=x*w,py=y*h;if(i===0)hole.moveTo(px,py);else hole.lineTo(px,py);});
+   hole.closePath();path.holes.push(hole);accepted.push(normalized);
   });
   const geometry=new THREE.ExtrudeGeometry(path,{depth:d,steps:1,bevelEnabled:true,bevelSegments:2,bevelSize:Math.min(w,h,d)*.025,bevelThickness:Math.min(w,h,d)*.025,curveSegments:1});
   geometry.translate(0,0,-d/2);geometry.computeVertexNormals();return geometry;
