@@ -1,16 +1,20 @@
 # ASTRAL FORGE
 
-A browser-based, metre-scale spacecraft construction sandbox.
+An installable, offline-capable spacecraft design application (PWA), built with Three.js and TypeScript.
 
 ## Prototype features
 
 - Three.js shipyard with orbit camera, grid, snapping, selection and placement.
-- Parametric parts: chamfered pressure hull, blocks, wedges, nose cones, wings, cylinders, rooms, corridors, engines, reactors, cockpit and turrets.
+- Parametric parts: pressure hulls, nine-station custom hulls, blocks, wedges, nose cones, wings, cylinders, spheres, cones, tori, pipes, domes, solar panels, radiators, landing gear, cargo modules, antennas, rooms and corridors.
 - Per-part position, dimensions and rotation editing.
 - Undo/redo and JSON import/export.
 - First-person interior preview inside a room module (currently a basic room-bound walk mode).
 - Experimental flight model: Newtonian gravity, midpoint integration, atmospheric drag, finite propellant, attitude controls and orbital-element estimates.
 - Experimental ship systems: electrical generation/storage, heat balance and simplified cabin oxygen/pressure estimates.
+
+## Install as an application
+
+Open the deployed HTTPS site in a supported browser and use its Install app command (or the browser's install option). The service worker caches the application shell and same-origin assets after they are visited, enabling offline use. GitHub Pages remains the hosting target; this is an installable Progressive Web App, not yet a native Windows executable.
 
 ## Run locally
 
@@ -41,3 +45,4 @@ This remains an experimental construction prototype, not a validated spacecraft 
 
 - Vite + TypeScript
 - Three.js / WebGL
+- Web App Manifest + Service Worker (PWA)

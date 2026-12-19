@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export type ShapeKind='customHull'|'hull'|'block'|'wedge'|'nose'|'wing'|'cylinder'|'room'|'corridor'|'engine'|'reactor'|'cockpit'|'turret';
+export type ShapeKind='customHull'|'hull'|'block'|'wedge'|'nose'|'wing'|'cylinder'|'room'|'corridor'|'engine'|'reactor'|'cockpit'|'turret'|'sphere'|'cone'|'torus'|'pipe'|'dome'|'solarPanel'|'radiator'|'landingGear'|'cargoBay'|'antenna';
 
 /** Parametric metre-scale part geometry. Every generated geometry is centred on its local origin. */
 export function createPartGeometry(shape:ShapeKind,size:[number,number,number],profile?:number[]):THREE.BufferGeometry{
@@ -46,6 +46,13 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
   g.translate(0,0,-h/2);return g;
  }
  if(shape==='cylinder'||shape==='engine')return new THREE.CylinderGeometry(w/2,w/2,d,32,1,false);
+ if(shape==='sphere')return new THREE.SphereGeometry(w/2,40,28);
+ if(shape==='cone')return new THREE.ConeGeometry(w/2,d,32,1,false);
+ if(shape==='torus')return new THREE.TorusGeometry(w/2,Math.max(.05,h/8),16,64);
+ if(shape==='pipe')return new THREE.CylinderGeometry(w/2,w/2,d,32,1,true);
+ if(shape==='dome')return new THREE.SphereGeometry(w/2,40,24,0,Math.PI*2,0,Math.PI/2);
+ if(shape==='solarPanel'||shape==='radiator'||shape==='landingGear'||shape==='cargoBay')return new THREE.BoxGeometry(w,h,d);
+ if(shape==='antenna')return new THREE.CylinderGeometry(Math.max(.025,w*.025),Math.max(.06,w*.07),d,12,1,false);
  if(shape==='room'||shape==='corridor')return new THREE.BoxGeometry(w,h,d);
  return new THREE.BoxGeometry(w,h,d);
 }

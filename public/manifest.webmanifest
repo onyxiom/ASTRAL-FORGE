@@ -1,0 +1,19 @@
+{
+  "name": "ASTRAL FORGE",
+  "short_name": "ASTRAL FORGE",
+  "description": "Atelier 3D de conception de vaisseaux spatiaux",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080e17",
+  "theme_color": "#090d13",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
