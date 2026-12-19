@@ -101,3 +101,6 @@
 
 /* 1.4 — offset engineering reference planes */
 .reference-offset{display:flex;align-items:center;gap:5px;padding:0 7px;border:1px solid #315d72;background:#0e202c;color:#91bfd0;font:7px 'DM Mono';white-space:nowrap}.reference-offset input{width:58px;padding:6px 3px;border:1px solid #29485b;background:#08131c;color:#d4f7ff;font:9px 'DM Mono';text-align:right}.view-controls #ref-apply{border-color:#397e98;color:#9ad9eb;background:#102633}
+
+/* 1.5 — plane-aware 2D sketch controls */
+.view-controls #sketch-start{border-color:#397e98;color:#9ad9eb;background:#102633}.view-controls #sketch-start.active{background:#1b5264;border-color:#70d9f3;color:#d4f7ff}
