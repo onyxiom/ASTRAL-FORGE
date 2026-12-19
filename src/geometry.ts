@@ -14,7 +14,7 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
   const tri=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3)=>vertices.push(...a.toArray(),...b.toArray(),...c.toArray());
   for(let r=0;r<rings.length-1;r++)for(let j=0;j<section.length;j++){const k=(j+1)%section.length;const a=rings[r][j],b=rings[r][k],c=rings[r+1][k],e=rings[r+1][j];tri(a,b,c);tri(a,c,e);}
   const front=new THREE.Vector3(0,0,stations[0]),back=new THREE.Vector3(0,0,stations[stations.length-1]);
-  for(let j=0;j<section.length;j++){const k=(j+1)%section.length;tri(front,rings[0][j],rings[0][k]);tri(back,rings[4][k],rings[4][j]);}
+  for(let j=0;j<section.length;j++){const k=(j+1)%section.length;tri(front,rings[0][j],rings[0][k]);tri(back,rings[rings.length-1][k],rings[rings.length-1][j]);}
   const custom=new THREE.BufferGeometry();custom.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));custom.computeVertexNormals();return custom;
  }
 
