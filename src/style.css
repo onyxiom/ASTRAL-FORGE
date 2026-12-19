@@ -98,3 +98,6 @@
 
 /* 1.3 — selectable engineering reference planes */
 .view-controls #ref-xy,.view-controls #ref-xz,.view-controls #ref-yz,.view-controls #ref-axes{border-color:#315d72;color:#91bfd0;background:#0e202c}.view-controls #ref-xy.active,.view-controls #ref-xz.active,.view-controls #ref-yz.active,.view-controls #ref-axes.active{border-color:#70d9f3;background:#174052;color:#d4f7ff;box-shadow:inset 0 0 0 1px #59b9d5}
+
+/* 1.4 — offset engineering reference planes */
+.reference-offset{display:flex;align-items:center;gap:5px;padding:0 7px;border:1px solid #315d72;background:#0e202c;color:#91bfd0;font:7px 'DM Mono';white-space:nowrap}.reference-offset input{width:58px;padding:6px 3px;border:1px solid #29485b;background:#08131c;color:#d4f7ff;font:9px 'DM Mono';text-align:right}.view-controls #ref-apply{border-color:#397e98;color:#9ad9eb;background:#102633}
