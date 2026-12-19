@@ -21,3 +21,6 @@
 .freeform-editor>b,.freeform-editor>small{grid-column:1/-1;color:#79a9bd;font:7px 'DM Mono';line-height:1.5}
 .freeform-editor label{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:3px;color:#829caf;font:7px 'DM Mono';min-width:0}
 .freeform-editor input{width:100%;min-width:0;padding:5px 2px;background:#09121b;border:1px solid #2a4051;color:#d8e7f2;font:9px 'DM Mono'}
+
+/* 0.5 — direct 2D sketch and extrusion workflow */
+.view-controls #sketch-start,.view-controls #sketch-close,.view-controls #sketch-extrude,.view-controls #sketch-cancel{border-color:#397e98;color:#9ad9eb;background:#102633}.view-controls #sketch-start.active{background:#1b5264;border-color:#70d9f3;color:#d4f7ff}.view-controls button[hidden]{display:none!important}
