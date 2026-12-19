@@ -88,3 +88,7 @@
 
 /* 1.0 — named subassembly groups */
 .manifest-group{display:grid;gap:3px;margin:5px 0 8px}.manifest-group-title{display:flex;justify-content:space-between;align-items:center;padding:6px 7px;border-bottom:1px solid #294454;color:#83b8cc;font:8px 'DM Mono';letter-spacing:.55px;text-transform:uppercase}.manifest-group-title b{color:#64869a;font-weight:400}.manifest-row{margin-left:7px;width:calc(100% - 7px)}.part-name-field small{font:7px/1.45 'DM Mono';color:#68869a;letter-spacing:0;text-transform:none}
+
+
+/* 1.1 — editable physically based material appearance */
+.material-editor{display:grid;gap:7px;margin:11px 0;padding:10px;background:#0b1721;border:1px solid #315065;border-radius:5px}.material-editor>b{color:#8ac8e2;font:7px 'DM Mono';letter-spacing:.8px}.material-editor label{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px;color:#91a9b8;font:8px 'DM Mono'}.material-editor input,.material-editor select{width:100%;min-width:0;box-sizing:border-box;padding:6px;background:#09121b;border:1px solid #34546a;border-radius:4px;color:#e0edf5;font:9px 'DM Mono'}.material-editor input[type=color]{height:29px;padding:2px}.material-editor small{color:#718c9e;font:8px/1.5 'DM Mono'}
