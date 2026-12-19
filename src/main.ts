@@ -419,6 +419,22 @@ function appendFreeformEditor(el:HTMLElement,p:Part){
  });
  const holeActions=document.createElement('div');holeActions.className='profile-actions';
  const addHole=document.createElement('button');addHole.type='button';addHole.className='secondary';addHole.textContent='+ AJOUTER UNE OUVERTURE';addHole.onclick=()=>{checkpoint();p.cutouts??=[];if(p.cutouts.length>=8)return;p.cutouts.push([[-.12,-.12],[.12,-.12],[.12,.12],[-.12,.12]]);rebuild();renderSelection();};
+ const addRectHole=document.createElement('button');addRectHole.type='button';addRectHole.className='secondary';addRectHole.textContent='+ OUVERTURE RECTANGULAIRE';addRectHole.onclick=()=>{
+  if((p.cutouts?.length??0)>=8){alert('Maximum de 8 ouvertures par pièce.');return;}
+  const width=Number(prompt('Largeur de l’ouverture (m) :','0.40'));if(!Number.isFinite(width)||width<=0)return;
+  const height=Number(prompt('Hauteur de l’ouverture (m) :','0.25'));if(!Number.isFinite(height)||height<=0)return;
+  const x=Number(prompt('Position X du centre (m) :','0'));if(!Number.isFinite(x))return;
+  const y=Number(prompt('Position Y du centre (m) :','0'));if(!Number.isFinite(y))return;
+  if(width>=p.size[0]*.96||height>=p.size[1]*.96){alert('L’ouverture est trop grande pour cette pièce.');return;}
+  const cx=x/p.size[0],cy=y/p.size[1],hx=width/(2*p.size[0]),hy=height/(2*p.size[1]);
+  const rectangle:[number,number][]=[[cx-hx,cy-hy],[cx+hx,cy-hy],[cx+hx,cy+hy],[cx-hx,cy+hy]];
+  const outlinePoints=p.outline??[[-.5,-.35],[.2,-.5],[.5,-.1],[.25,.5],[-.35,.35],[-.5,0]];
+  const inside=(point:[number,number])=>{let hit=false;for(let a=0,b=outlinePoints.length-1;a<outlinePoints.length;b=a++){const u=outlinePoints[a],v=outlinePoints[b];if((u[1]>point[1])!==(v[1]>point[1])&&point[0]<(v[0]-u[0])*(point[1]-u[1])/(v[1]-u[1])+u[0])hit=!hit;}return hit;};
+  if(!rectangle.every(point=>inside(point))){alert('L’ouverture doit rester entièrement à l’intérieur du contour de la pièce.');return;}
+  const overlaps=(p.cutouts??[]).some(loop=>{const xs=loop.map(point=>point[0]),ys=loop.map(point=>point[1]);return cx+hx>Math.min(...xs)&&cx-hx<Math.max(...xs)&&cy+hy>Math.min(...ys)&&cy-hy<Math.max(...ys);});
+  if(overlaps){alert('Cette ouverture chevauche une découpe existante.');return;}
+  checkpoint();p.cutouts??=[];p.cutouts.push(rectangle);rebuild();renderSelection();
+ };
  const addCircleHole=document.createElement('button');addCircleHole.type='button';addCircleHole.className='secondary';addCircleHole.textContent='+ PERÇAGE CIRCULAIRE';addCircleHole.onclick=()=>{
   if((p.cutouts?.length??0)>=8){alert('Maximum de 8 ouvertures par pièce.');return;}
   const diameter=Number(prompt('Diamètre du perçage (m) :','0.30'));if(!Number.isFinite(diameter)||diameter<=0)return;
