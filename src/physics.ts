@@ -27,7 +27,11 @@ export function stepFlight(state:FlightState,input:FlightInput,dt:number,massDry
  const forward=new THREE.Vector3(0,0,-1).applyQuaternion(s.attitude);
  const mass=Math.max(1,massDry+s.fuelKg);
  const actualThrust=s.fuelKg>0?thrustN*throttle:0;
- const altitude=r-EARTH_RADIUS;\n const density=1.225*Math.exp(-Math.max(0,altitude)/8500);\n const speed=s.velocity.length();\n const dragAcc=s.velocity.lengthSq()>0?s.velocity.clone().normalize().multiplyScalar(-0.5*density*speed*speed*10/mass):new THREE.Vector3();\n const acceleration=gravityAcc.addScaledVector(forward,actualThrust/mass).add(dragAcc);
+ const altitude=r-EARTH_RADIUS;
+ const density=1.225*Math.exp(-Math.max(0,altitude)/8500);
+ const speed=s.velocity.length();
+ const dragAcc=s.velocity.lengthSq()>0?s.velocity.clone().normalize().multiplyScalar(-0.5*density*speed*speed*10/mass):new THREE.Vector3();
+ const acceleration=gravityAcc.addScaledVector(forward,actualThrust/mass).add(dragAcc);
  s.velocity.addScaledVector(acceleration,dt);
  s.position.addScaledVector(s.velocity,dt);
  const turnRate=1.2;
