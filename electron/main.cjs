@@ -20,7 +20,7 @@ function createWindow() {
 
   window.once('ready-to-show', () => window.show());
 
-  const devUrl = process.env.ELECTRON_START_URL;
+  const devUrl = process.env.ELECTRON_START_URL || (!app.isPackaged ? 'http://127.0.0.1:5173' : null);
   if (!app.isPackaged && devUrl) {
     window.loadURL(devUrl);
     window.webContents.openDevTools({ mode: 'detach' });
