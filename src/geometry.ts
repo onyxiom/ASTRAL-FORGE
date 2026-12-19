@@ -145,3 +145,28 @@ export function createPartGeometry(shape:ShapeKind,size:[number,number,number],p
  if(shape==='room'||shape==='corridor')return new THREE.BoxGeometry(w,h,d);
  return new THREE.BoxGeometry(w,h,d);
 }
+
+/**
+ * Revolves a closed 2D radial profile around the local Y axis.
+ * Profile coordinates are [radius, height] in metres.
+ */
+export function createRevolutionGeometry(
+ profile:[number,number][],
+ segments=64,
+ angle=Math.PI*2
+):THREE.BufferGeometry{
+ const safeSegments=Math.max(12,Math.min(256,Math.floor(segments)||64));
+ const safeAngle=THREE.MathUtils.clamp(angle,Math.PI/18,Math.PI*2);
+ if(profile.length<3||profile.some(([radius,height])=>!Number.isFinite(radius)||!Number.isFinite(height)||radius<0)){
+  return new THREE.BufferGeometry();
+ }
+ const points=profile.map(([radius,height])=>new THREE.Vector2(radius,height));
+ const first=points[0],last=points[points.length-1];
+ if(first.distanceToSquared(last)>1e-10)points.push(first.clone());
+ if(points.length<4)return new THREE.BufferGeometry();
+ const geometry=new THREE.LatheGeometry(points,safeSegments,0,safeAngle);
+ geometry.computeVertexNormals();
+ geometry.computeBoundingBox();
+ geometry.computeBoundingSphere();
+ return geometry;
+}
