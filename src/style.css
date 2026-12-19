@@ -56,3 +56,11 @@
 .start-ship{position:absolute;right:13vw;top:50%;transform:translateY(-50%) rotate(-18deg);font:800 clamp(130px,23vw,300px)/1 'Barlow Condensed';letter-spacing:-.12em;color:#b9e8f5;text-shadow:0 0 50px #54b7d655,0 18px 70px #000;opacity:.13;pointer-events:none}
 .start-ship span{color:#4bb8dc}
 @media(max-width:850px){.start-content{margin:0;padding:24px 0}.start-kicker{margin-top:45px}.start-orbit{right:-55vw;width:120vw}.orbit-two{right:-42vw;width:95vw}.start-ship{right:-10vw;opacity:.08}.start-footer{margin-top:28px}}
+
+/* Parametric sketch editing inside the feature tree */
+.feature-sketch-points{display:grid;gap:5px;padding:8px 0;border-bottom:1px solid #263d4d}
+.feature-sketch-points>small{color:#7896a9;font-size:9px}
+.feature-point-row{display:grid;grid-template-columns:32px 1fr 1fr;gap:5px;align-items:center}
+.feature-point-row>span{font:8px 'DM Mono';color:#82a8bb}
+.feature-point-row input{min-width:0;width:100%;padding:5px 4px;background:#0a1520;border:1px solid #29485b;border-radius:4px;color:#d9edf6;font:9px 'DM Mono'}
+.feature-point-row input:focus{outline:1px solid #59b9d5;border-color:#59b9d5}
