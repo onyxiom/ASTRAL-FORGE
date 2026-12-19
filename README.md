@@ -1,15 +1,16 @@
 # ASTRAL FORGE
 
-A browser-based, real-scale spacecraft construction sandbox.
+A browser-based, metre-scale spacecraft construction sandbox.
 
-## Current prototype
+## Prototype features
 
-- 3D shipyard built with Three.js and WebGL.
-- 1 world unit = 1 metre.
-- Place, select, move and delete structural modules, engines, reactors and weapons.
-- Orbit camera, grid, snapping, undo/redo and save/load through JSON files.
-- Live engineering readouts: mass, thrust, thrust-to-weight ratio and estimated acceleration.
-- Responsive dark industrial interface.
+- Three.js shipyard with orbit camera, grid, snapping, selection and placement.
+- Parametric parts: chamfered pressure hull, blocks, wedges, nose cones, wings, cylinders, rooms, corridors, engines, reactors, cockpit and turrets.
+- Per-part position, dimensions and rotation editing.
+- Undo/redo and JSON import/export.
+- First-person interior preview inside a room module (currently a basic room-bound walk mode).
+- Experimental flight model: Newtonian gravity, midpoint integration, atmospheric drag, finite propellant, attitude controls and orbital-element estimates.
+- Experimental ship systems: electrical generation/storage, heat balance and simplified cabin oxygen/pressure estimates.
 
 ## Run locally
 
@@ -20,25 +21,23 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite.
-
 ## Controls
 
-- Left click: select a module.
-- Click a part in the catalog, then click the grid: place it.
-- W/A/S/D or arrow keys: move the camera target.
+- Left click: select a part or place the currently selected catalogue part on the work plane.
+- Right mouse drag: orbit camera.
 - Mouse wheel: zoom.
-- Right mouse drag: orbit.
-- Delete: remove selected module.
-- Ctrl/Cmd + Z: undo.
-- Ctrl/Cmd + Shift + Z: redo.
+- WASD: move in the interior preview.
+- Arrow keys: pitch/yaw during flight; Q/E: roll.
+- Throttle slider: set engine power.
+- Delete: remove selected part.
+- Ctrl/Cmd + Z: undo; Ctrl/Cmd + Shift + Z: redo.
+- Export JSON / Import: save and restore ship layouts.
 
-## Engineering model
+## Engineering caveats
 
-This is an interactive engineering-oriented prototype, not a validated spacecraft simulator. Mass and thrust are estimated from the selected part definitions; orbital mechanics, structural stress, thermal systems, life support and detailed fluid dynamics are future modules.
+This remains an experimental construction prototype, not a validated spacecraft design or flight simulator. The flight model treats the ship as a point mass with a simplified thrust direction and drag area; it does not yet solve full rigid-body inertia, multi-engine gimbaling, structural loads, staging or detailed aerodynamics. Interior navigation is limited to a single room volume and does not yet implement connected rooms, doors, collision meshes or life-support zoning. Electrical, thermal and cabin systems are estimates rather than validated engineering models.
 
 ## Technology
 
-- Vite
-- TypeScript
-- Three.js
+- Vite + TypeScript
+- Three.js / WebGL
