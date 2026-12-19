@@ -201,7 +201,7 @@ function cutSketchPocket(){
   const cutterMesh=new THREE.Mesh(cutterGeometry,new THREE.MeshStandardMaterial({side:THREE.DoubleSide}));
   const sourceSnapshot=snapshotMesh(sourceMesh),cutterSnapshot=snapshotMesh(cutterMesh);cutterGeometry.dispose();(cutterMesh.material as THREE.Material).dispose();
   const result=evaluateBooleanSnapshots(sourceSnapshot,cutterSnapshot,'subtract');
-  checkpoint();const resultPart:Part={...source,id:'part-'+(++counter),name:source.name+' · Découpe',x:result.center[0],y:result.center[1],z:result.center[2],rotation:[0,0,0],size:[Math.max(.05,result.extent[0]),Math.max(.05,result.extent[1]),Math.max(.05,result.extent[2])],meshData:result.meshData,mate:undefined};
+  checkpoint();const resultPart:Part={...source,id:'part-'+(++counter),name:source.name+' · Découpe',x:result.center[0],y:result.center[1],z:result.center[2],rotation:[0,0,0],size:[Math.max(.05,result.extent[0]),Math.max(.05,result.extent[1]),Math.max(.05,result.extent[2])],meshData:result.meshData,mate:undefined,booleanFeature:{operation:'subtract',firstName:source.name,secondName:'Outil de découpe',first:sourceSnapshot,second:cutterSnapshot}};
   parts=parts.filter(part=>part.id!==source.id);parts.push(resultPart);selected=resultPart.id;stopSketch();rebuild();renderSelection();document.getElementById('status')!.textContent='DÉCOUPE APPLIQUÉE';
  }catch(error){console.error('Sketch pocket failed:',error);alert('Découpe impossible. Vérifie que le profil traverse bien le solide et que la géométrie est valide.');}
 }
