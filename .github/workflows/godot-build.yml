@@ -27,3 +27,14 @@ jobs:
           dotnet-version: "10.0.x"
       - name: Build Godot C# project
         run: dotnet build godot/AstralForge.csproj --configuration Release
+      - name: Package Godot project folder
+        run: |
+          cd godot
+          zip -r ../ASTRAL-FORGE-Godot.zip . -x ".godot/*" "bin/*" "obj/*"
+      - name: Upload Godot project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASTRAL-FORGE-Godot
+          path: ASTRAL-FORGE-Godot.zip
+          if-no-files-found: error
+          retention-days: 30
