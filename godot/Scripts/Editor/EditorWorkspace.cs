@@ -12,6 +12,7 @@ public partial class EditorWorkspace : Control
     private Label _selectionLabel = null!;
     private VBoxContainer _inspector = null!;
     private Node3D? _selected;
+    private Node3D? _gizmoRoot;
     private float _yaw = 0.65f, _pitch = -0.42f, _distance = 13f;
     private bool _orbiting, _syncingInspector, _snapEnabled = true;
     private Vector2 _lastMouse;
@@ -119,6 +120,10 @@ public partial class EditorWorkspace : Control
         };
         world.AddChild(environment);
         world.AddChild(new MeshInstance3D { Name = "ConstructionGrid", Mesh = BuildGridMesh() });
+        _gizmoRoot = new Node3D { Name = "MoveGizmo" };
+        world.AddChild(_gizmoRoot);
+        BuildAxisGizmo();
+        _gizmoRoot.Visible = false;
     }
 
     private static ArrayMesh BuildGridMesh()
@@ -219,6 +224,7 @@ public partial class EditorWorkspace : Control
             mesh.MaterialOverride = CreatePartMaterial(true);
 
         _selectionLabel.Text = node is null ? "Aucune pièce sélectionnée" : $"Sélection : {node.Name}";
+        if (_gizmoRoot is not null) { _gizmoRoot.Visible = node is not null; if (node is not null) _gizmoRoot.GlobalPosition = node.GlobalPosition; }
         BuildInspector();
     }
 
@@ -310,6 +316,28 @@ public partial class EditorWorkspace : Control
         }
     }
 
+    private void BuildAxisGizmo()
+    {
+        if (_gizmoRoot is null) return;
+        AddAxis(_gizmoRoot, Vector3.Right, new Color(0.95f, 0.2f, 0.18f));
+        AddAxis(_gizmoRoot, Vector3.Up, new Color(0.2f, 0.9f, 0.3f));
+        AddAxis(_gizmoRoot, Vector3.Back, new Color(0.2f, 0.5f, 1f));
+    }
+
+    private static void AddAxis(Node3D parent, Vector3 direction, Color color)
+    {
+        var shaft = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.025f, BottomRadius = 0.025f, Height = 2.2f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded } };
+        shaft.Position = direction * 1.1f;
+        shaft.LookAt(direction * 2.2f, Vector3.Up);
+        shaft.RotateObjectLocal(Vector3.Right, Mathf.Pi / 2f);
+        parent.AddChild(shaft);
+        var tip = new MeshInstance3D { Mesh = new ConeMesh { BottomRadius = 0.12f, Height = 0.35f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded } };
+        tip.Position = direction * 2.35f;
+        tip.LookAt(direction * 3f, Vector3.Up);
+        tip.RotateObjectLocal(Vector3.Right, Mathf.Pi / 2f);
+        parent.AddChild(tip);
+    }
+
     private void UpdateDomainTransform()
     {
         if (_selected is null) return;
@@ -320,6 +348,7 @@ public partial class EditorWorkspace : Control
         part.RotationDegrees = FromVector3(_selected.RotationDegrees);
         part.Scale = FromVector3(_selected.Scale);
         _document.ModifiedUtc = DateTime.UtcNow;
+        if (_gizmoRoot is not null) _gizmoRoot.GlobalPosition = _selected.GlobalPosition;
     }
 
     private void DuplicateSelected()
