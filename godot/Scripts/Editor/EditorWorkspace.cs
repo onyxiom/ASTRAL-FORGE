@@ -49,15 +49,18 @@ public partial class EditorWorkspace : Control
 
     private static ArrayMesh BuildGridMesh()
     {
-        var immediate = new ImmediateMesh(); immediate.SurfaceBegin(Mesh.PrimitiveType.Lines);
+        var surface = new SurfaceTool();
+        surface.Begin(Mesh.PrimitiveType.Lines);
         const int extent = 20;
         for (var i = -extent; i <= extent; i++)
         {
-            immediate.SurfaceSetColor(i == 0 ? new Color(0.28f, 0.48f, 0.62f) : new Color(0.16f, 0.21f, 0.27f));
-            immediate.SurfaceAddVertex(new Vector3(i, 0, -extent)); immediate.SurfaceAddVertex(new Vector3(i, 0, extent));
-            immediate.SurfaceAddVertex(new Vector3(-extent, 0, i)); immediate.SurfaceAddVertex(new Vector3(extent, 0, i));
+            surface.SetColor(i == 0 ? new Color(0.28f, 0.48f, 0.62f) : new Color(0.16f, 0.21f, 0.27f));
+            surface.AddVertex(new Vector3(i, 0, -extent));
+            surface.AddVertex(new Vector3(i, 0, extent));
+            surface.AddVertex(new Vector3(-extent, 0, i));
+            surface.AddVertex(new Vector3(extent, 0, i));
         }
-        immediate.SurfaceEnd(); var mesh = new ArrayMesh(); mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Lines, immediate.SurfaceGetArrays(0)); return mesh;
+        return surface.Commit();
     }
 
     private void AddPrimitiveBox()
