@@ -6,10 +6,7 @@ namespace AstralForge;
 
 public partial class AppBootstrap : Control
 {
-    public override void _Ready()
-    {
-        BuildMenu();
-    }
+    public override void _Ready() => BuildMenu();
 
     private void BuildMenu()
     {
@@ -21,11 +18,7 @@ public partial class AppBootstrap : Control
         };
         AddChild(background);
 
-        var center = new CenterContainer
-        {
-            AnchorRight = 1,
-            AnchorBottom = 1
-        };
+        var center = new CenterContainer { AnchorRight = 1, AnchorBottom = 1 };
         AddChild(center);
 
         var panel = new VBoxContainer
@@ -36,12 +29,13 @@ public partial class AppBootstrap : Control
         panel.AddThemeConstantOverride("separation", 18);
         center.AddChild(panel);
 
-        panel.AddChild(new Label
+        var title = new Label
         {
             Text = "ASTRAL FORGE",
-            HorizontalAlignment = HorizontalAlignment.Center,
-            AddThemeFontSizeOverride = { ["font_size"] = 34 }
-        });
+            HorizontalAlignment = HorizontalAlignment.Center
+        };
+        title.AddThemeFontSizeOverride("font_size", 34);
+        panel.AddChild(title);
         panel.AddChild(new Label
         {
             Text = "Conception et assemblage de vaisseaux spatiaux",
@@ -67,18 +61,12 @@ public partial class AppBootstrap : Control
 
     private void OpenEditor()
     {
-        var document = new ProjectDocument { Name = "Nouveau vaisseau" };
-        var editor = new EditorWorkspace(document);
-        RemoveAllChildren();
-        AddChild(editor);
-    }
-
-    private void RemoveAllChildren()
-    {
+        var editor = new EditorWorkspace(new ProjectDocument { Name = "Nouveau vaisseau" });
         foreach (var child in GetChildren())
         {
             RemoveChild(child);
             child.QueueFree();
         }
+        AddChild(editor);
     }
 }
