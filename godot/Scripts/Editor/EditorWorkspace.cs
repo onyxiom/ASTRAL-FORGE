@@ -10,41 +10,115 @@ public partial class EditorWorkspace : Control
     private Node3D _modelRoot = null!;
     private Camera3D _camera = null!;
     private Label _selectionLabel = null!;
+    private VBoxContainer _inspector = null!;
     private Node3D? _selected;
     private float _yaw = 0.65f, _pitch = -0.42f, _distance = 13f;
-    private bool _orbiting;
+    private bool _orbiting, _syncingInspector, _snapEnabled = true;
     private Vector2 _lastMouse;
+    private const double SnapStep = 0.5;
 
     public EditorWorkspace(ProjectDocument document) => _document = document;
 
-    public override void _Ready() { SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); BuildLayout(); CreateSceneWorld(); AddPrimitiveBox(); }
+    public override void _Ready()
+    {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        BuildLayout();
+        CreateSceneWorld();
+        AddPrimitiveBox();
+    }
 
     private void BuildLayout()
     {
-        var root = new VBoxContainer(); root.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect); root.AddThemeConstantOverride("separation", 0); AddChild(root);
-        var toolbar = new HBoxContainer { CustomMinimumSize = new Vector2(0, 46) }; toolbar.AddThemeConstantOverride("separation", 8); root.AddChild(toolbar);
-        AddToolButton(toolbar, "Ajouter une pièce", AddPrimitiveBox); AddToolButton(toolbar, "Supprimer", DeleteSelected); AddToolButton(toolbar, "Vue initiale", ResetCamera);
-        _selectionLabel = new Label { Text = "Aucune pièce sélectionnée", VerticalAlignment = VerticalAlignment.Center }; toolbar.AddChild(_selectionLabel);
-        var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill }; body.AddThemeConstantOverride("separation", 0); root.AddChild(body);
-        var library = new VBoxContainer { CustomMinimumSize = new Vector2(190, 0) }; library.AddThemeConstantOverride("separation", 10); body.AddChild(library);
-        library.AddChild(new Label { Text = "BIBLIOTHÈQUE" }); library.AddChild(new Label { Text = "PRIMITIVES" }); AddToolButton(library, "Bloc", AddPrimitiveBox);
-        library.AddChild(new Label { Text = "PROCHAINEMENT" }); library.AddChild(new Label { Text = "Cylindre · Sphère\nCône · Forme libre" });
-        var viewportContainer = new SubViewportContainer { Stretch = true, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill }; body.AddChild(viewportContainer);
-        _viewport = new SubViewport { Size = new Vector2I(1000, 700), HandleInputLocally = false, RenderTargetUpdateMode = SubViewport.UpdateMode.Always }; viewportContainer.AddChild(_viewport); viewportContainer.GuiInput += OnViewportInput;
-        var inspector = new VBoxContainer { CustomMinimumSize = new Vector2(220, 0) }; inspector.AddThemeConstantOverride("separation", 10); body.AddChild(inspector);
-        inspector.AddChild(new Label { Text = "PROPRIÉTÉS" }); inspector.AddChild(new Label { Text = "Sélectionnez une pièce\npour afficher ses propriétés." });
+        var root = new VBoxContainer();
+        root.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        root.AddThemeConstantOverride("separation", 0);
+        AddChild(root);
+
+        var toolbar = new HBoxContainer { CustomMinimumSize = new Vector2(0, 46) };
+        toolbar.AddThemeConstantOverride("separation", 8);
+        root.AddChild(toolbar);
+        AddToolButton(toolbar, "Ajouter une pièce", AddPrimitiveBox);
+        AddToolButton(toolbar, "Dupliquer", DuplicateSelected);
+        AddToolButton(toolbar, "Supprimer", DeleteSelected);
+        AddToolButton(toolbar, "Vue initiale", ResetCamera);
+        var snapButton = new CheckButton { Text = "Accrochage 0,5", ButtonPressed = _snapEnabled };
+        snapButton.Toggled += value => _snapEnabled = value;
+        toolbar.AddChild(snapButton);
+        _selectionLabel = new Label { Text = "Aucune pièce sélectionnée", VerticalAlignment = VerticalAlignment.Center };
+        toolbar.AddChild(_selectionLabel);
+
+        var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 0);
+        root.AddChild(body);
+
+        var library = new VBoxContainer { CustomMinimumSize = new Vector2(190, 0) };
+        library.AddThemeConstantOverride("separation", 10);
+        body.AddChild(library);
+        library.AddChild(new Label { Text = "BIBLIOTHÈQUE" });
+        library.AddChild(new Label { Text = "PRIMITIVES" });
+        AddToolButton(library, "Bloc", AddPrimitiveBox);
+        library.AddChild(new Label { Text = "PROCHAINEMENT" });
+        library.AddChild(new Label { Text = "Cylindre · Sphère\nCône · Forme libre" });
+
+        var viewportContainer = new SubViewportContainer
+        {
+            Stretch = true,
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill
+        };
+        body.AddChild(viewportContainer);
+        _viewport = new SubViewport
+        {
+            Size = new Vector2I(1000, 700),
+            HandleInputLocally = false,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always
+        };
+        viewportContainer.AddChild(_viewport);
+        viewportContainer.GuiInput += OnViewportInput;
+
+        _inspector = new VBoxContainer { CustomMinimumSize = new Vector2(270, 0) };
+        _inspector.AddThemeConstantOverride("separation", 8);
+        body.AddChild(_inspector);
+        BuildEmptyInspector();
     }
 
     private static void AddToolButton(Container parent, string text, Action action)
-    { var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 38) }; button.Pressed += action; parent.AddChild(button); }
+    {
+        var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 38) };
+        button.Pressed += action;
+        parent.AddChild(button);
+    }
 
     private void CreateSceneWorld()
     {
-        var world = new Node3D(); _viewport.AddChild(world); _modelRoot = new Node3D { Name = "ModelRoot" }; world.AddChild(_modelRoot);
-        var pivot = new Node3D { Name = "CameraPivot" }; world.AddChild(pivot); _camera = new Camera3D { Current = true }; pivot.AddChild(_camera); UpdateCamera();
-        world.AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-48, -32, 0), ShadowEnabled = true });
-        var environment = new WorldEnvironment { Environment = new Godot.Environment { BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = new Color(0.055f, 0.07f, 0.095f), AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color(0.55f, 0.62f, 0.75f), AmbientLightEnergy = 0.7f } }; world.AddChild(environment);
-        var grid = new MeshInstance3D { Name = "ConstructionGrid", Mesh = BuildGridMesh() }; world.AddChild(grid);
+        var world = new Node3D();
+        _viewport.AddChild(world);
+        _modelRoot = new Node3D { Name = "ModelRoot" };
+        world.AddChild(_modelRoot);
+        var pivot = new Node3D { Name = "CameraPivot" };
+        world.AddChild(pivot);
+        _camera = new Camera3D { Current = true };
+        pivot.AddChild(_camera);
+        UpdateCamera();
+
+        world.AddChild(new DirectionalLight3D
+        {
+            RotationDegrees = new Vector3(-48, -32, 0),
+            ShadowEnabled = true
+        });
+        var environment = new WorldEnvironment
+        {
+            Environment = new Godot.Environment
+            {
+                BackgroundMode = Godot.Environment.BGMode.Color,
+                BackgroundColor = new Color(0.055f, 0.07f, 0.095f),
+                AmbientLightSource = Godot.Environment.AmbientSource.Color,
+                AmbientLightColor = new Color(0.55f, 0.62f, 0.75f),
+                AmbientLightEnergy = 0.7f
+            }
+        };
+        world.AddChild(environment);
+        world.AddChild(new MeshInstance3D { Name = "ConstructionGrid", Mesh = BuildGridMesh() });
     }
 
     private static ArrayMesh BuildGridMesh()
@@ -65,50 +139,248 @@ public partial class EditorWorkspace : Control
 
     private void AddPrimitiveBox()
     {
-        var part = new PartInstance { DisplayName = $"Bloc {_document.Parts.Count + 1}", Position = new Vector3Data(_document.Parts.Count * 2.2, 0.6, 0) }; _document.Parts.Add(part);
-        var body = new StaticBody3D { Name = part.DisplayName }; body.SetMeta("part_id", part.Id.ToString()); body.Position = new Vector3((float)part.Position.X, (float)part.Position.Y, (float)part.Position.Z);
-        var material = new StandardMaterial3D { AlbedoColor = new Color(0.23f, 0.52f, 0.72f), Metallic = 0.35f, Roughness = 0.42f };
-        body.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(1.5f, 1.2f, 1.5f) }, MaterialOverride = material });
-        body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(1.5f, 1.2f, 1.5f) } }); _modelRoot.AddChild(body); Select(body);
+        var part = new PartInstance
+        {
+            DisplayName = $"Bloc {_document.Parts.Count + 1}",
+            Position = new Vector3Data(_document.Parts.Count * 2.2, 0.6, 0)
+        };
+        _document.Parts.Add(part);
+        var body = CreateBoxNode(part);
+        _modelRoot.AddChild(body);
+        Select(body);
+    }
+
+    private static StaticBody3D CreateBoxNode(PartInstance part)
+    {
+        var body = new StaticBody3D { Name = part.DisplayName };
+        body.SetMeta("part_id", part.Id.ToString());
+        body.Position = ToVector3(part.Position);
+        body.RotationDegrees = ToVector3(part.RotationDegrees);
+        body.Scale = ToVector3(part.Scale);
+        var material = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.23f, 0.52f, 0.72f),
+            Metallic = 0.35f,
+            Roughness = 0.42f
+        };
+        body.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(1.5f, 1.2f, 1.5f) },
+            MaterialOverride = material
+        });
+        body.AddChild(new CollisionShape3D
+        {
+            Shape = new BoxShape3D { Size = new Vector3(1.5f, 1.2f, 1.5f) }
+        });
+        return body;
     }
 
     private void OnViewportInput(InputEvent input)
     {
         if (input is InputEventMouseButton button)
         {
-            if (button.ButtonIndex == MouseButton.Right) { _orbiting = button.Pressed; _lastMouse = button.Position; }
-            else if (button.Pressed && button.ButtonIndex == MouseButton.Left) Pick(button.Position);
-            else if (button.Pressed && button.ButtonIndex == MouseButton.WheelUp) _distance = Mathf.Max(3f, _distance * 0.88f);
-            else if (button.Pressed && button.ButtonIndex == MouseButton.WheelDown) _distance = Mathf.Min(60f, _distance * 1.12f);
+            if (button.ButtonIndex == MouseButton.Right)
+            {
+                _orbiting = button.Pressed;
+                _lastMouse = button.Position;
+            }
+            else if (button.Pressed && button.ButtonIndex == MouseButton.Left)
+                Pick(button.Position);
+            else if (button.Pressed && button.ButtonIndex == MouseButton.WheelUp)
+                _distance = Mathf.Max(3f, _distance * 0.88f);
+            else if (button.Pressed && button.ButtonIndex == MouseButton.WheelDown)
+                _distance = Mathf.Min(60f, _distance * 1.12f);
             UpdateCamera();
         }
         else if (input is InputEventMouseMotion motion && _orbiting)
-        { var delta = motion.Position - _lastMouse; _lastMouse = motion.Position; _yaw -= delta.X * 0.008f; _pitch = Mathf.Clamp(_pitch - delta.Y * 0.008f, -1.35f, 0.15f); UpdateCamera(); }
+        {
+            var delta = motion.Position - _lastMouse;
+            _lastMouse = motion.Position;
+            _yaw -= delta.X * 0.008f;
+            _pitch = Mathf.Clamp(_pitch - delta.Y * 0.008f, -1.35f, 0.15f);
+            UpdateCamera();
+        }
     }
 
     private void Pick(Vector2 position)
     {
-        var from = _camera.ProjectRayOrigin(position); var to = from + _camera.ProjectRayNormal(position) * 200f;
+        var from = _camera.ProjectRayOrigin(position);
+        var to = from + _camera.ProjectRayNormal(position) * 200f;
         var hit = _viewport.GetWorld3D().DirectSpaceState.IntersectRay(PhysicsRayQueryParameters3D.Create(from, to));
         Select(hit.TryGetValue("collider", out var collider) ? collider.AsGodotObject() as Node3D : null);
     }
 
     private void Select(Node3D? node)
     {
-        if (_selected?.GetChild(0) is MeshInstance3D oldMesh) oldMesh.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.23f, 0.52f, 0.72f), Metallic = 0.35f, Roughness = 0.42f };
+        if (_selected?.GetChild(0) is MeshInstance3D oldMesh)
+            oldMesh.MaterialOverride = CreatePartMaterial(false);
         _selected = node;
-        if (_selected?.GetChild(0) is MeshInstance3D mesh) mesh.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.95f, 0.62f, 0.2f), Metallic = 0.25f, Roughness = 0.4f };
+        if (_selected?.GetChild(0) is MeshInstance3D mesh)
+            mesh.MaterialOverride = CreatePartMaterial(true);
+
         _selectionLabel.Text = node is null ? "Aucune pièce sélectionnée" : $"Sélection : {node.Name}";
+        BuildInspector();
+    }
+
+    private static StandardMaterial3D CreatePartMaterial(bool selected) => new()
+    {
+        AlbedoColor = selected ? new Color(0.95f, 0.62f, 0.2f) : new Color(0.23f, 0.52f, 0.72f),
+        Metallic = selected ? 0.25f : 0.35f,
+        Roughness = selected ? 0.4f : 0.42f
+    };
+
+    private void BuildEmptyInspector()
+    {
+        ClearInspector();
+        _inspector.AddChild(new Label { Text = "PROPRIÉTÉS" });
+        _inspector.AddChild(new Label { Text = "Sélectionnez une pièce pour modifier ses paramètres." });
+    }
+
+    private void BuildInspector()
+    {
+        ClearInspector();
+        _inspector.AddChild(new Label { Text = "PROPRIÉTÉS" });
+        if (_selected is null)
+        {
+            _inspector.AddChild(new Label { Text = "Aucune pièce sélectionnée." });
+            return;
+        }
+
+        _inspector.AddChild(new Label { Text = _selected.Name });
+        AddVectorEditor("Position", _selected.Position, (axis, value) =>
+        {
+            var v = _selected!.Position;
+            SetComponent(ref v, axis, Snap(value));
+            _selected.Position = ToVector3(v);
+            UpdateDomainTransform();
+        });
+        AddVectorEditor("Rotation °", _selected.RotationDegrees, (axis, value) =>
+        {
+            var v = _selected!.RotationDegrees;
+            SetComponent(ref v, axis, value);
+            _selected.RotationDegrees = ToVector3(v);
+            UpdateDomainTransform();
+        });
+        AddVectorEditor("Échelle", _selected.Scale, (axis, value) =>
+        {
+            var v = _selected!.Scale;
+            SetComponent(ref v, axis, Math.Max(0.01, value));
+            _selected.Scale = ToVector3(v);
+            UpdateDomainTransform();
+        });
+        _inspector.AddChild(new Label { Text = "Les valeurs sont synchronisées avec le modèle." });
+    }
+
+    private void AddVectorEditor(string title, Vector3 initial, Action<int, double> changed)
+    {
+        _inspector.AddChild(new Label { Text = title });
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 4);
+        _inspector.AddChild(row);
+        var values = new[] { (double)initial.X, initial.Y, initial.Z };
+        for (var axis = 0; axis < 3; axis++)
+        {
+            var index = axis;
+            var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            row.AddChild(column);
+            column.AddChild(new Label { Text = new[] { "X", "Y", "Z" }[axis] });
+            var spin = new SpinBox
+            {
+                MinValue = title == "Échelle" ? 0.01 : -100000,
+                MaxValue = 100000,
+                Step = title == "Rotation °" ? 1 : 0.1,
+                Value = values[axis],
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(78, 0)
+            };
+            spin.ValueChanged += value =>
+            {
+                if (!_syncingInspector) changed(index, value);
+            };
+            column.AddChild(spin);
+        }
+    }
+
+    private void ClearInspector()
+    {
+        foreach (var child in _inspector.GetChildren())
+        {
+            _inspector.RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
+    private void UpdateDomainTransform()
+    {
+        if (_selected is null) return;
+        var id = _selected.GetMeta("part_id", "").AsString();
+        var part = _document.Parts.Find(p => p.Id.ToString() == id);
+        if (part is null) return;
+        part.Position = FromVector3(_selected.Position);
+        part.RotationDegrees = FromVector3(_selected.RotationDegrees);
+        part.Scale = FromVector3(_selected.Scale);
+        _document.ModifiedUtc = DateTime.UtcNow;
+    }
+
+    private void DuplicateSelected()
+    {
+        if (_selected is null) return;
+        var id = _selected.GetMeta("part_id", "").AsString();
+        var source = _document.Parts.Find(p => p.Id.ToString() == id);
+        if (source is null) return;
+        var copy = new PartInstance
+        {
+            DefinitionId = source.DefinitionId,
+            DisplayName = $"{source.DisplayName} - copie",
+            Position = new Vector3Data(source.Position.X + 2, source.Position.Y, source.Position.Z),
+            RotationDegrees = source.RotationDegrees,
+            Scale = source.Scale
+        };
+        _document.Parts.Add(copy);
+        var node = CreateBoxNode(copy);
+        _modelRoot.AddChild(node);
+        Select(node);
     }
 
     private void DeleteSelected()
     {
-        if (_selected is null) return; var id = _selected.GetMeta("part_id", "").AsString(); _document.Parts.RemoveAll(p => p.Id.ToString() == id); _selected.QueueFree(); Select(null);
+        if (_selected is null) return;
+        var id = _selected.GetMeta("part_id", "").AsString();
+        _document.Parts.RemoveAll(p => p.Id.ToString() == id);
+        _selected.QueueFree();
+        Select(null);
+        _document.ModifiedUtc = DateTime.UtcNow;
     }
 
-    private void ResetCamera() { _yaw = 0.65f; _pitch = -0.42f; _distance = 13f; UpdateCamera(); }
+    private double Snap(double value) => _snapEnabled ? Math.Round(value / SnapStep) * SnapStep : value;
+
+    private static void SetComponent(ref Vector3Data vector, int axis, double value)
+    {
+        vector = axis switch
+        {
+            0 => vector with { X = value },
+            1 => vector with { Y = value },
+            _ => vector with { Z = value }
+        };
+    }
+
+    private static Vector3 ToVector3(Vector3Data value) => new((float)value.X, (float)value.Y, (float)value.Z);
+    private static Vector3Data FromVector3(Vector3 value) => new(value.X, value.Y, value.Z);
+
+    private void ResetCamera()
+    {
+        _yaw = 0.65f;
+        _pitch = -0.42f;
+        _distance = 13f;
+        UpdateCamera();
+    }
+
     private void UpdateCamera()
     {
-        if (_camera is null) return; var pivot = _camera.GetParent<Node3D>(); pivot.Rotation = new Vector3(_pitch, _yaw, 0); _camera.Position = new Vector3(0, 0, _distance); _camera.LookAtFromPosition(_camera.GlobalPosition, Vector3.Zero, Vector3.Up);
+        if (_camera is null) return;
+        var pivot = _camera.GetParent<Node3D>();
+        pivot.Rotation = new Vector3(_pitch, _yaw, 0);
+        _camera.Position = new Vector3(0, 0, _distance);
+        _camera.LookAtFromPosition(_camera.GlobalPosition, Vector3.Zero, Vector3.Up);
     }
 }
