@@ -1,4 +1,6 @@
 using Godot;
+using System.Text.Json;
+using AstralForge.Commands;
 using AstralForge.Domain;
 
 namespace AstralForge.Editor;
@@ -6,6 +8,7 @@ namespace AstralForge.Editor;
 public partial class EditorWorkspace : Control
 {
     private readonly ProjectDocument _document;
+    private readonly CommandHistory _history = new();
     private SubViewport _viewport = null!;
     private Node3D _modelRoot = null!;
     private Camera3D _camera = null!;
@@ -42,6 +45,8 @@ public partial class EditorWorkspace : Control
         toolbar.AddThemeConstantOverride("separation", 8);
         root.AddChild(toolbar);
         AddToolButton(toolbar, "Ajouter une pièce", AddPrimitiveBox);
+        AddToolButton(toolbar, "Annuler", () => { _history.Undo(); RefreshAfterHistory(); });
+        AddToolButton(toolbar, "Rétablir", () => { _history.Redo(); RefreshAfterHistory(); });
         AddToolButton(toolbar, "Dupliquer", DuplicateSelected);
         AddToolButton(toolbar, "Supprimer", DeleteSelected);
         AddToolButton(toolbar, "Vue initiale", ResetCamera);
@@ -150,7 +155,9 @@ public partial class EditorWorkspace : Control
 
     private void AddPrimitiveBox() => AddPrimitive("primitive.box", "Bloc");
 
-    private void AddPrimitive(string definitionId, string label)
+    private void AddPrimitive(string definitionId, string label) => ExecuteEdit(() => AddPrimitiveCore(definitionId, label), "Ajouter une pièce");
+
+    private void AddPrimitiveCore(string definitionId, string label)
     {
         var part = new PartInstance
         {
@@ -515,7 +522,9 @@ public partial class EditorWorkspace : Control
         if (_gizmoRoot is not null) _gizmoRoot.GlobalPosition = _selected.GlobalPosition;
     }
 
-    private void DuplicateSelected()
+    private void DuplicateSelected() => ExecuteEdit(DuplicateSelectedCore, "Dupliquer une pièce");
+
+    private void DuplicateSelectedCore()
     {
         if (_selected is null) return;
         var id = _selected.GetMeta("part_id", "").AsString();
@@ -536,7 +545,9 @@ public partial class EditorWorkspace : Control
         Select(node);
     }
 
-    private void DeleteSelected()
+    private void DeleteSelected() => ExecuteEdit(DeleteSelectedCore, "Supprimer une pièce");
+
+    private void DeleteSelectedCore()
     {
         if (_selected is null) return;
         var id = _selected.GetMeta("part_id", "").AsString();
@@ -544,6 +555,47 @@ public partial class EditorWorkspace : Control
         _selected.QueueFree();
         Select(null);
         _document.ModifiedUtc = DateTime.UtcNow;
+    }
+
+
+    private void ExecuteEdit(Action mutation, string description)
+    {
+        var before = JsonSerializer.Serialize(_document);
+        mutation();
+        var after = JsonSerializer.Serialize(_document);
+        if (before == after) return;
+        _history.Execute(new SnapshotCommand(
+            description,
+            () => RestoreDocument(after),
+            () => RestoreDocument(before)));
+    }
+
+    private void RestoreDocument(string json)
+    {
+        var restored = JsonSerializer.Deserialize<ProjectDocument>(json);
+        if (restored is null) return;
+        _document.Parts = restored.Parts;
+        _document.ModifiedUtc = DateTime.UtcNow;
+        foreach (var child in _modelRoot.GetChildren())
+        {
+            _modelRoot.RemoveChild(child);
+            child.QueueFree();
+        }
+        foreach (var part in _document.Parts)
+            _modelRoot.AddChild(CreatePrimitiveNode(part));
+        Select(null);
+    }
+
+    private void RefreshAfterHistory()
+    {
+        _selectionLabel.Text = "Historique modifié — sélectionnez une pièce";
+    }
+
+    private sealed class SnapshotCommand(string description, Action execute, Action undo) : IEditorCommand
+    {
+        public string Description => description;
+        public void Execute() => execute();
+        public void Undo() => undo();
     }
 
     private double Snap(double value) => _snapEnabled ? Math.Round(value / SnapStep) * SnapStep : value;
