@@ -60,9 +60,12 @@ public partial class EditorWorkspace : Control
         body.AddChild(library);
         library.AddChild(new Label { Text = "BIBLIOTHÈQUE" });
         library.AddChild(new Label { Text = "PRIMITIVES" });
-        AddToolButton(library, "Bloc", AddPrimitiveBox);
-        library.AddChild(new Label { Text = "PROCHAINEMENT" });
-        library.AddChild(new Label { Text = "Cylindre · Sphère\nCône · Forme libre" });
+        AddToolButton(library, "Bloc", () => AddPrimitive("primitive.box", "Bloc"));
+        AddToolButton(library, "Cylindre", () => AddPrimitive("primitive.cylinder", "Cylindre"));
+        AddToolButton(library, "Sphère", () => AddPrimitive("primitive.sphere", "Sphère"));
+        AddToolButton(library, "Cône", () => AddPrimitive("primitive.cone", "Cône"));
+        library.AddChild(new Label { Text = "FORMES PARAMÉTRIQUES" });
+        library.AddChild(new Label { Text = "Dimensions modifiables dans l’inspecteur." });
 
         var viewportContainer = new SubViewportContainer
         {
@@ -145,20 +148,23 @@ public partial class EditorWorkspace : Control
         return surface.Commit();
     }
 
-    private void AddPrimitiveBox()
+    private void AddPrimitiveBox() => AddPrimitive("primitive.box", "Bloc");
+
+    private void AddPrimitive(string definitionId, string label)
     {
         var part = new PartInstance
         {
-            DisplayName = $"Bloc {_document.Parts.Count + 1}",
+            DefinitionId = definitionId,
+            DisplayName = label + " " + (_document.Parts.Count + 1),
             Position = new Vector3Data(_document.Parts.Count * 2.2, 0.6, 0)
         };
         _document.Parts.Add(part);
-        var body = CreateBoxNode(part);
+        var body = CreatePrimitiveNode(part);
         _modelRoot.AddChild(body);
         Select(body);
     }
 
-    private static StaticBody3D CreateBoxNode(PartInstance part)
+    private static StaticBody3D CreatePrimitiveNode(PartInstance part)
     {
         var body = new StaticBody3D { Name = part.DisplayName };
         body.SetMeta("part_id", part.Id.ToString());
@@ -171,15 +177,30 @@ public partial class EditorWorkspace : Control
             Metallic = 0.35f,
             Roughness = 0.42f
         };
-        body.AddChild(new MeshInstance3D
+
+        Mesh mesh;
+        Shape3D collision;
+        switch (part.DefinitionId)
         {
-            Mesh = new BoxMesh { Size = new Vector3(1.5f, 1.2f, 1.5f) },
-            MaterialOverride = material
-        });
-        body.AddChild(new CollisionShape3D
-        {
-            Shape = new BoxShape3D { Size = new Vector3(1.5f, 1.2f, 1.5f) }
-        });
+            case "primitive.cylinder":
+                mesh = new CylinderMesh { TopRadius = 0.75f, BottomRadius = 0.75f, Height = 1.5f };
+                collision = new CylinderShape3D { Radius = 0.75f, Height = 1.5f };
+                break;
+            case "primitive.sphere":
+                mesh = new SphereMesh { Radius = 0.8f, Height = 1.6f };
+                collision = new SphereShape3D { Radius = 0.8f };
+                break;
+            case "primitive.cone":
+                mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 0.8f, Height = 1.6f };
+                collision = new CylinderShape3D { Radius = 0.8f, Height = 1.6f };
+                break;
+            default:
+                mesh = new BoxMesh { Size = new Vector3(1.5f, 1.2f, 1.5f) };
+                collision = new BoxShape3D { Size = new Vector3(1.5f, 1.2f, 1.5f) };
+                break;
+        }
+        body.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = material });
+        body.AddChild(new CollisionShape3D { Shape = collision });
         return body;
     }
 
@@ -437,7 +458,7 @@ public partial class EditorWorkspace : Control
             Scale = source.Scale
         };
         _document.Parts.Add(copy);
-        var node = CreateBoxNode(copy);
+        var node = CreatePrimitiveNode(copy);
         _modelRoot.AddChild(node);
         Select(node);
     }
