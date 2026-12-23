@@ -50,6 +50,7 @@ public partial class EditorWorkspace : Control
         AddToolButton(toolbar, "Dupliquer", DuplicateSelected);
         AddToolButton(toolbar, "Supprimer", DeleteSelected);
         AddToolButton(toolbar, "Vue initiale", ResetCamera);
+        AddToolButton(toolbar, "Aide / Touches", ShowHelp);
         var snapButton = new CheckButton { Text = "Accrochage 0,5", ButtonPressed = _snapEnabled };
         snapButton.Toggled += value => _snapEnabled = value;
         toolbar.AddChild(snapButton);
@@ -92,6 +93,45 @@ public partial class EditorWorkspace : Control
         _inspector.AddThemeConstantOverride("separation", 8);
         body.AddChild(_inspector);
         BuildEmptyInspector();
+    }
+
+    private void ShowHelp()
+    {
+        var dialog = new AcceptDialog
+        {
+            Title = "Guide rapide — ASTRAL FORGE",
+            DialogText =
+                "COMMANDES DE LA VUE 3D\\n" +
+                "• Clic gauche sur une pièce : la sélectionner.\\n" +
+                "• Clic droit maintenu + déplacer la souris : tourner autour du modèle.\\n" +
+                "• Molette : zoom avant / arrière.\\n" +
+                "• Vue initiale : remettre la caméra à sa position de départ.\\n\\n" +
+                "DÉPLACER UNE PIÈCE\\n" +
+                "• Sélectionnez une pièce : le gizmo à trois axes apparaît.\\n" +
+                "• Faites glisser une flèche colorée pour déplacer la pièce sur cet axe.\\n" +
+                "• Rouge = X, vert = Y, bleu = Z.\\n" +
+                "• Accrochage 0,5 : arrondit les déplacements par pas de 0,5. Désactivez-le pour un déplacement libre.\\n\\n" +
+                "CRÉER ET MODIFIER\\n" +
+                "• Bibliothèque à gauche : cliquez sur Bloc, Cylindre, Sphère ou Cône pour ajouter une pièce.\\n" +
+                "• Inspecteur à droite : modifiez position, rotation, échelle et dimensions.\\n" +
+                "• Dupliquer : crée une copie de la pièce sélectionnée.\\n" +
+                "• Supprimer : retire la pièce sélectionnée.\\n" +
+                "• Annuler / Rétablir : revenir sur les ajouts, copies et suppressions.\\n\\n" +
+                "ASTUCE : commencez par ajouter quelques primitives, sélectionnez-les, puis essayez le gizmo et les champs de l’inspecteur. " +
+                "Les raccourcis clavier ne sont pas encore configurés : utilisez les boutons de la barre d’outils."
+        };
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(620, 560));
+    }
+
+    public override void _UnhandledKeyInput(InputEvent input)
+    {
+        if (input is not InputEventKey key || !key.Pressed || key.Echo) return;
+        if (key.Keycode == Key.F1)
+        {
+            ShowHelp();
+            GetViewport().SetInputAsHandled();
+        }
     }
 
     private static void AddToolButton(Container parent, string text, Action action)
