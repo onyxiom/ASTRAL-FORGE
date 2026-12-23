@@ -380,21 +380,21 @@ public partial class EditorWorkspace : Control
         _inspector.AddChild(new Label { Text = _selected.Name });
         AddVectorEditor("Position", _selected.Position, (axis, value) =>
         {
-            var v = _selected!.Position;
+            var v = FromVector3(_selected!.Position);
             SetComponent(ref v, axis, Snap(value));
             _selected.Position = ToVector3(v);
             UpdateDomainTransform();
         });
         AddVectorEditor("Rotation °", _selected.RotationDegrees, (axis, value) =>
         {
-            var v = _selected!.RotationDegrees;
+            var v = FromVector3(_selected!.RotationDegrees);
             SetComponent(ref v, axis, value);
             _selected.RotationDegrees = ToVector3(v);
             UpdateDomainTransform();
         });
         AddVectorEditor("Échelle", _selected.Scale, (axis, value) =>
         {
-            var v = _selected!.Scale;
+            var v = FromVector3(_selected!.Scale);
             SetComponent(ref v, axis, Math.Max(0.01, value));
             _selected.Scale = ToVector3(v);
             UpdateDomainTransform();
@@ -502,7 +502,7 @@ public partial class EditorWorkspace : Control
         shaft.LookAt(direction * 2.2f, Vector3.Up);
         shaft.RotateObjectLocal(Vector3.Right, Mathf.Pi / 2f);
         parent.AddChild(shaft);
-        var tip = new MeshInstance3D { Mesh = new ConeMesh { BottomRadius = 0.12f, Height = 0.35f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded } };
+        var tip = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 0.12f, Height = 0.35f, RadialSegments = 20 }, MaterialOverride = new StandardMaterial3D { AlbedoColor = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded } };
         tip.Position = direction * 2.35f;
         tip.LookAt(direction * 3f, Vector3.Up);
         tip.RotateObjectLocal(Vector3.Right, Mathf.Pi / 2f);
