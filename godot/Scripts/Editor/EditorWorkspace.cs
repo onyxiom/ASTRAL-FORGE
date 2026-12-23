@@ -185,30 +185,42 @@ public partial class EditorWorkspace : Control
             Roughness = 0.42f
         };
 
-        Mesh mesh;
-        Shape3D collision;
-        switch (part.DefinitionId)
-        {
-            case "primitive.cylinder":
-                mesh = new CylinderMesh { TopRadius = 0.75f, BottomRadius = 0.75f, Height = 1.5f };
-                collision = new CylinderShape3D { Radius = 0.75f, Height = 1.5f };
-                break;
-            case "primitive.sphere":
-                mesh = new SphereMesh { Radius = 0.8f, Height = 1.6f };
-                collision = new SphereShape3D { Radius = 0.8f };
-                break;
-            case "primitive.cone":
-                mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = 0.8f, Height = 1.6f };
-                collision = new CylinderShape3D { Radius = 0.8f, Height = 1.6f };
-                break;
-            default:
-                mesh = new BoxMesh { Size = new Vector3(1.5f, 1.2f, 1.5f) };
-                collision = new BoxShape3D { Size = new Vector3(1.5f, 1.2f, 1.5f) };
-                break;
-        }
-        body.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = material });
-        body.AddChild(new CollisionShape3D { Shape = collision });
+        var geometry = BuildGeometry(part);
+        body.AddChild(new MeshInstance3D { Mesh = geometry.Mesh, MaterialOverride = material });
+        body.AddChild(new CollisionShape3D { Shape = geometry.Collision });
         return body;
+    }
+
+    private static (Mesh Mesh, Shape3D Collision) BuildGeometry(PartInstance part)
+    {
+        var size = ToVector3(part.GeometrySize);
+        var x = Mathf.Max(0.05f, size.X);
+        var y = Mathf.Max(0.05f, size.Y);
+        var z = Mathf.Max(0.05f, size.Z);
+        return part.DefinitionId switch
+        {
+            "primitive.cylinder" => (new CylinderMesh { TopRadius = x, BottomRadius = x, Height = y }, new CylinderShape3D { Radius = x, Height = y }),
+            "primitive.sphere" => (new SphereMesh { Radius = x, Height = x * 2f }, new SphereShape3D { Radius = x }),
+            "primitive.cone" => (new CylinderMesh { TopRadius = 0f, BottomRadius = x, Height = y }, new CylinderShape3D { Radius = x, Height = y }),
+            _ => (new BoxMesh { Size = new Vector3(x, y, z) }, new BoxShape3D { Size = new Vector3(x, y, z) })
+        };
+    }
+
+    private void RebuildSelectedGeometry()
+    {
+        if (_selected is null) return;
+        var id = _selected.GetMeta("part_id", "").AsString();
+        var part = _document.Parts.Find(p => p.Id.ToString() == id);
+        if (part is null) return;
+        foreach (var child in _selected.GetChildren())
+        {
+            _selected.RemoveChild(child);
+            child.QueueFree();
+        }
+        var geometry = BuildGeometry(part);
+        _selected.AddChild(new MeshInstance3D { Mesh = geometry.Mesh, MaterialOverride = CreatePartMaterial(true) });
+        _selected.AddChild(new CollisionShape3D { Shape = geometry.Collision });
+        _document.ModifiedUtc = DateTime.UtcNow;
     }
 
     private void OnViewportInput(InputEvent input)
@@ -373,6 +385,26 @@ public partial class EditorWorkspace : Control
             _selected.Scale = ToVector3(v);
             UpdateDomainTransform();
         });
+        var partId = _selected.GetMeta("part_id", "").AsString();
+        var selectedPart = _document.Parts.Find(p => p.Id.ToString() == partId);
+        if (selectedPart is not null)
+        {
+            _inspector.AddChild(new Label { Text = "GÉOMÉTRIE — dimensions" });
+            var labels = selectedPart.DefinitionId switch
+            {
+                "primitive.sphere" => new[] { "Rayon" },
+                "primitive.cylinder" or "primitive.cone" => new[] { "Rayon", "Hauteur" },
+                _ => new[] { "Largeur X", "Hauteur Y", "Profondeur Z" }
+            };
+            var size = ToVector3(selectedPart.GeometrySize);
+            AddGeometryEditor(labels, size, (axis, value) =>
+            {
+                var current = selectedPart.GeometrySize;
+                SetComponent(ref current, axis, Math.Max(0.05, value));
+                selectedPart.GeometrySize = current;
+                RebuildSelectedGeometry();
+            });
+        }
         _inspector.AddChild(new Label { Text = "Les valeurs sont synchronisées avec le modèle." });
     }
 
@@ -402,6 +434,32 @@ public partial class EditorWorkspace : Control
             {
                 if (!_syncingInspector) changed(index, value);
             };
+            column.AddChild(spin);
+        }
+    }
+
+    private void AddGeometryEditor(string[] labels, Vector3 initial, Action<int, double> changed)
+    {
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 4);
+        _inspector.AddChild(row);
+        var values = new[] { (double)initial.X, initial.Y, initial.Z };
+        for (var axis = 0; axis < labels.Length; axis++)
+        {
+            var index = axis;
+            var column = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            row.AddChild(column);
+            column.AddChild(new Label { Text = labels[axis] });
+            var spin = new SpinBox
+            {
+                MinValue = 0.05,
+                MaxValue = 100000,
+                Step = 0.1,
+                Value = values[axis],
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                CustomMinimumSize = new Vector2(78, 0)
+            };
+            spin.ValueChanged += value => { if (!_syncingInspector) changed(index, value); };
             column.AddChild(spin);
         }
     }
@@ -462,7 +520,8 @@ public partial class EditorWorkspace : Control
             DisplayName = $"{source.DisplayName} - copie",
             Position = new Vector3Data(source.Position.X + 2, source.Position.Y, source.Position.Z),
             RotationDegrees = source.RotationDegrees,
-            Scale = source.Scale
+            Scale = source.Scale,
+            GeometrySize = source.GeometrySize
         };
         _document.Parts.Add(copy);
         var node = CreatePrimitiveNode(copy);
