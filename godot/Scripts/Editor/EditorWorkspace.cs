@@ -156,7 +156,14 @@ public partial class EditorWorkspace : Control
         {
             DefinitionId = definitionId,
             DisplayName = label + " " + (_document.Parts.Count + 1),
-            Position = new Vector3Data(_document.Parts.Count * 2.2, 0.6, 0)
+            Position = new Vector3Data(_document.Parts.Count * 2.2, 0.6, 0),
+            GeometrySize = definitionId switch
+            {
+                "primitive.cylinder" => new Vector3Data(0.75, 1.5, 0.75),
+                "primitive.sphere" => new Vector3Data(0.8, 1.6, 0.8),
+                "primitive.cone" => new Vector3Data(0.8, 1.6, 0.8),
+                _ => new Vector3Data(1.5, 1.2, 1.5)
+            }
         };
         _document.Parts.Add(part);
         var body = CreatePrimitiveNode(part);
