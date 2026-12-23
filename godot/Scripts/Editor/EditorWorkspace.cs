@@ -15,7 +15,10 @@ public partial class EditorWorkspace : Control
     private Node3D? _gizmoRoot;
     private float _yaw = 0.65f, _pitch = -0.42f, _distance = 13f;
     private bool _orbiting, _syncingInspector, _snapEnabled = true;
-    private Vector2 _lastMouse;
+    private int _draggingAxis = -1;
+    private Vector2 _lastMouse, _dragStartMouse, _dragScreenDirection;
+    private Vector3 _dragStartPosition, _dragWorldAxis;
+    private float _dragWorldPerPixel;
     private const double SnapStep = 0.5;
 
     public EditorWorkspace(ProjectDocument document) => _document = document;
@@ -189,22 +192,90 @@ public partial class EditorWorkspace : Control
                 _orbiting = button.Pressed;
                 _lastMouse = button.Position;
             }
-            else if (button.Pressed && button.ButtonIndex == MouseButton.Left)
-                Pick(button.Position);
+            else if (button.ButtonIndex == MouseButton.Left && button.Pressed)
+            {
+                if (!TryBeginAxisDrag(button.Position)) Pick(button.Position);
+            }
+            else if (button.ButtonIndex == MouseButton.Left && !button.Pressed)
+                _draggingAxis = -1;
             else if (button.Pressed && button.ButtonIndex == MouseButton.WheelUp)
                 _distance = Mathf.Max(3f, _distance * 0.88f);
             else if (button.Pressed && button.ButtonIndex == MouseButton.WheelDown)
                 _distance = Mathf.Min(60f, _distance * 1.12f);
             UpdateCamera();
         }
-        else if (input is InputEventMouseMotion motion && _orbiting)
+        else if (input is InputEventMouseMotion motion)
         {
-            var delta = motion.Position - _lastMouse;
-            _lastMouse = motion.Position;
-            _yaw -= delta.X * 0.008f;
-            _pitch = Mathf.Clamp(_pitch - delta.Y * 0.008f, -1.35f, 0.15f);
-            UpdateCamera();
+            if (_draggingAxis >= 0) UpdateAxisDrag(motion.Position);
+            else if (_orbiting)
+            {
+                var delta = motion.Position - _lastMouse;
+                _lastMouse = motion.Position;
+                _yaw -= delta.X * 0.008f;
+                _pitch = Mathf.Clamp(_pitch - delta.Y * 0.008f, -1.35f, 0.15f);
+                UpdateCamera();
+            }
         }
+    }
+
+
+    private bool TryBeginAxisDrag(Vector2 mousePosition)
+    {
+        if (_selected is null || _gizmoRoot is null || !_gizmoRoot.Visible) return false;
+
+        var origin = _selected.GlobalPosition;
+        var axes = new[] { Vector3.Right, Vector3.Up, Vector3.Back };
+        var bestDistance = 13f;
+        var bestAxis = -1;
+        var bestDirection = Vector2.Zero;
+        float bestWorldPerPixel = 0f;
+
+        for (var i = 0; i < axes.Length; i++)
+        {
+            var start = _camera.UnprojectPosition(origin);
+            var end = _camera.UnprojectPosition(origin + axes[i] * 2.5f);
+            var screenAxis = end - start;
+            var length = screenAxis.Length();
+            if (length < 8f) continue;
+            var direction = screenAxis / length;
+            var along = Mathf.Clamp((mousePosition - start).Dot(direction), 0f, length);
+            var closest = start + direction * along;
+            var distance = mousePosition.DistanceTo(closest);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestAxis = i;
+                bestDirection = direction;
+                bestWorldPerPixel = 2.5f / length;
+            }
+        }
+
+        if (bestAxis < 0) return false;
+        _draggingAxis = bestAxis;
+        _dragStartMouse = mousePosition;
+        _dragStartPosition = _selected.Position;
+        _dragWorldAxis = axes[bestAxis];
+        _dragScreenDirection = bestDirection;
+        _dragWorldPerPixel = bestWorldPerPixel;
+        _orbiting = false;
+        return true;
+    }
+
+    private void UpdateAxisDrag(Vector2 mousePosition)
+    {
+        if (_selected is null) { _draggingAxis = -1; return; }
+        var pixels = (mousePosition - _dragStartMouse).Dot(_dragScreenDirection);
+        var distance = pixels * _dragWorldPerPixel;
+        var position = _dragStartPosition + _dragWorldAxis * distance;
+        if (_snapEnabled)
+        {
+            position.X = (float)Snap(position.X);
+            position.Y = (float)Snap(position.Y);
+            position.Z = (float)Snap(position.Z);
+        }
+        _selected.Position = position;
+        UpdateDomainTransform();
+        BuildInspector();
     }
 
     private void Pick(Vector2 position)
