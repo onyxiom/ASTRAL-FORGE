@@ -8,9 +8,9 @@ public sealed class CommandHistory
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
 
-    public void Execute(IEditorCommand command)
+    // Records a command whose change has already been applied to the document.
+    public void RecordExecuted(IEditorCommand command)
     {
-        command.Execute();
         _undo.Push(command);
         _redo.Clear();
     }
@@ -29,5 +29,11 @@ public sealed class CommandHistory
         var command = _redo.Pop();
         command.Execute();
         _undo.Push(command);
+    }
+
+    public void Clear()
+    {
+        _undo.Clear();
+        _redo.Clear();
     }
 }
