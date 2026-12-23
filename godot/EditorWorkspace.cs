@@ -564,7 +564,7 @@ public partial class EditorWorkspace : Control
         mutation();
         var after = JsonSerializer.Serialize(_document);
         if (before == after) return;
-        _history.Execute(new SnapshotCommand(
+        _history.RecordExecuted(new SnapshotCommand(
             description,
             () => RestoreDocument(after),
             () => RestoreDocument(before)));
