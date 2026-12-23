@@ -201,9 +201,16 @@ public partial class EditorWorkspace : Control
         {
             "primitive.cylinder" => (new CylinderMesh { TopRadius = x, BottomRadius = x, Height = y }, new CylinderShape3D { Radius = x, Height = y }),
             "primitive.sphere" => (new SphereMesh { Radius = x, Height = x * 2f }, new SphereShape3D { Radius = x }),
-            "primitive.cone" => (new CylinderMesh { TopRadius = 0f, BottomRadius = x, Height = y }, new CylinderShape3D { Radius = x, Height = y }),
+            "primitive.cone" => BuildConeGeometry(x, y),
             _ => (new BoxMesh { Size = new Vector3(x, y, z) }, new BoxShape3D { Size = new Vector3(x, y, z) })
         };
+    }
+
+    private static (Mesh Mesh, Shape3D Collision) BuildConeGeometry(float radius, float height)
+    {
+        var mesh = new CylinderMesh { TopRadius = 0f, BottomRadius = radius, Height = height, RadialSegments = 32 };
+        var collision = new ConvexPolygonShape3D { Points = mesh.GetFaces() };
+        return (mesh, collision);
     }
 
     private void RebuildSelectedGeometry()
