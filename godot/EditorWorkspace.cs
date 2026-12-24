@@ -315,6 +315,7 @@ public partial class EditorWorkspace : Control
                 "• Bibliothèque à gauche : cliquez sur Bloc, Cylindre, Sphère ou Cône pour ajouter une pièce.\\n" +
                 "• Structure à gauche : sélectionnez directement une pièce de la liste.\\n" +
                 "• Inspecteur à droite : renommez les pièces et modifiez position, rotation, échelle et dimensions.\\n" +
+                "• Pour une extrusion : modifiez sa longueur ou inversez son sens dans la section Fonction.\\n" +
                 "• Dupliquer : crée une copie de la pièce sélectionnée.\\n" +
                 "• Supprimer : retire la pièce sélectionnée.\\n" +
                 "• Annuler / Rétablir : revenir sur les ajouts, copies et suppressions.\\n\\n" +
