@@ -21,6 +21,7 @@ public partial class EditorWorkspace : Control
     private Label _selectionLabel = null!;
     private VBoxContainer _inspector = null!;
     private ItemList _partList = null!;
+    private SketchCanvas _sketchCanvas = null!;
     private Node3D? _selected;
     private Node3D? _gizmoRoot;
     private float _yaw = 0.65f, _pitch = -0.42f, _distance = 13f;
@@ -110,6 +111,9 @@ public partial class EditorWorkspace : Control
         AddToolButton(library, "Cône", () => AddPrimitive("primitive.cone", "Cône"));
         library.AddChild(new Label { Text = "FORMES PARAMÉTRIQUES" });
         library.AddChild(new Label { Text = "Dimensions modifiables dans l’inspecteur." });
+        AddToolButton(library, "Dessiner une esquisse 2D", StartSketchMode);
+        AddToolButton(library, "Terminer et extruder", FinishSketchMode);
+        AddToolButton(library, "Annuler l’esquisse", CancelSketchMode);
         library.AddChild(new HSeparator());
         library.AddChild(new Label { Text = "STRUCTURE DU VAISSEAU" });
         _partList = new ItemList
@@ -141,6 +145,16 @@ public partial class EditorWorkspace : Control
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always
         };
         viewportContainer.AddChild(_viewport);
+        _sketchCanvas = new SketchCanvas
+        {
+            Name = "SketchCanvas",
+            ZIndex = 20,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        _sketchCanvas.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        _sketchCanvas.FinishRequested += FinishSketchMode;
+        _sketchCanvas.CancelRequested += CancelSketchMode;
+        viewportContainer.AddChild(_sketchCanvas);
         viewportContainer.GuiInput += OnViewportInput;
 
         _inspector = new VBoxContainer { CustomMinimumSize = new Vector2(270, 0) };
@@ -315,6 +329,8 @@ public partial class EditorWorkspace : Control
                 "• Bibliothèque à gauche : cliquez sur Bloc, Cylindre, Sphère ou Cône pour ajouter une pièce.\\n" +
                 "• Structure à gauche : sélectionnez directement une pièce de la liste.\\n" +
                 "• Inspecteur à droite : renommez les pièces et modifiez position, rotation, échelle et dimensions.\\n" +
+                "• Dessiner une esquisse 2D : cliquez dans la vue pour placer les points du contour.\\n" +
+                "• Clic droit ou Retour arrière : retirer le dernier point ; Entrée : fermer et extruder ; Échap : annuler.\\n" +
                 "• Pour une extrusion : modifiez sa longueur ou inversez son sens dans la section Fonction.\\n" +
                 "• Dupliquer : crée une copie de la pièce sélectionnée.\\n" +
                 "• Supprimer : retire la pièce sélectionnée.\\n" +
@@ -433,6 +449,83 @@ public partial class EditorWorkspace : Control
     }
 
     private void AddPrimitiveBox() => AddPrimitive("primitive.box", "Bloc");
+
+    private void StartSketchMode()
+    {
+        if (_sketchCanvas.Visible) return;
+        Select(null);
+        _sketchCanvas.Begin();
+        _selectionLabel.Text = "Esquisse active — dessinez un contour fermé";
+    }
+
+    private void CancelSketchMode()
+    {
+        if (_sketchCanvas is null || !_sketchCanvas.Visible) return;
+        _sketchCanvas.End();
+        _selectionLabel.Text = "Esquisse annulée";
+    }
+
+    private void FinishSketchMode()
+    {
+        if (_sketchCanvas is null || !_sketchCanvas.Visible) return;
+        if (_sketchCanvas.Points.Count < 3)
+        {
+            ShowMessage("Contour incomplet", "Place au moins trois points pour créer un profil fermé.");
+            return;
+        }
+
+        var points = _sketchCanvas.Points.Select(point => new Vector2Data(point.X, point.Y)).ToList();
+        var sketch = new Sketch2D
+        {
+            Name = "Esquisse personnalisée",
+            PlaneOrigin = new Vector3Data(0, 0, 0),
+            AxisU = new Vector3Data(1, 0, 0),
+            AxisV = new Vector3Data(0, 0, -1),
+            Profiles = [new SketchProfile { Name = "Profil 1", Points = points }]
+        };
+        var feature = new ExtrusionFeature
+        {
+            Name = "Extrusion personnalisée",
+            SketchId = sketch.Id,
+            Distance = 1.8
+        };
+        var width = points.Max(point => point.X) - points.Min(point => point.X);
+        var depth = points.Max(point => point.Y) - points.Min(point => point.Y);
+        var part = new PartInstance
+        {
+            DefinitionId = "feature.extrusion",
+            FeatureId = feature.Id,
+            DisplayName = "Extrusion personnalisée",
+            Position = new Vector3Data(0, 0, 0),
+            GeometrySize = new Vector3Data(Math.Max(0.05, width), feature.Distance, Math.Max(0.05, depth))
+        };
+
+        try
+        {
+            var candidate = JsonSerializer.Deserialize<ProjectDocument>(SerializeDocument())
+                ?? throw new InvalidDataException("Impossible de préparer le projet.");
+            candidate.Sketches.Add(sketch);
+            candidate.Extrusions.Add(feature);
+            candidate.Parts.Add(part);
+            ProjectDocumentValidator.Validate(candidate);
+            _ = SketchExtrusionMeshBuilder.Build(sketch, sketch.Profiles[0], feature);
+
+            _sketchCanvas.End();
+            ExecuteEdit(() =>
+            {
+                _document.Sketches.Add(sketch);
+                _document.Extrusions.Add(feature);
+                _document.Parts.Add(part);
+                var node = CreatePrimitiveNode(part);
+                _modelRoot.AddChild(node);
+                Select(node);
+            }, "Créer une extrusion depuis une esquisse");
+        }
+        catch (Exception exception)
+        {
+            ShowMessage("Esquisse non valide", exception.Message);
+        }
+    }
 
     private void AddSampleExtrusion() => ExecuteEdit(() =>
     {
