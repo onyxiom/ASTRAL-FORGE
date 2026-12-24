@@ -20,6 +20,9 @@ public partial class SketchCanvas : Control
     private bool _lineDragging;
     private SketchTool _tool = SketchTool.Pen;
     private float _segmentLength;
+    private float _shapeWidth;
+    private float _shapeHeight;
+    private float _shapeRadius;
 
     public event Action? FinishRequested;
     public event Action? CancelRequested;
@@ -30,6 +33,15 @@ public partial class SketchCanvas : Control
     public void SetSegmentLength(float metres)
     {
         _segmentLength = Mathf.Max(0f, metres);
+        QueueRedraw();
+    }
+
+    public void SetShapeDimensions(float width, float height, float radius)
+    {
+        _shapeWidth = Mathf.Max(0f, width);
+        _shapeHeight = Mathf.Max(0f, height);
+        _shapeRadius = Mathf.Max(0f, radius);
+        if (_shapeDragging) UpdateDragShape(_cursor);
         QueueRedraw();
     }
 
@@ -205,17 +217,32 @@ public partial class SketchCanvas : Control
         _points.Clear();
         if (_tool == SketchTool.Rectangle)
         {
-            var min = new Vector2(Math.Min(_dragOrigin.X, end.X), Math.Min(_dragOrigin.Y, end.Y));
-            var max = new Vector2(Math.Max(_dragOrigin.X, end.X), Math.Max(_dragOrigin.Y, end.Y));
+            var direction = new Vector2(Mathf.Sign(end.X - _dragOrigin.X), Mathf.Sign(end.Y - _dragOrigin.Y));
+            if (direction.X == 0) direction.X = 1;
+            if (direction.Y == 0) direction.Y = 1;
+            var width = _shapeWidth > 0f ? _shapeWidth : Mathf.Abs(end.X - _dragOrigin.X);
+            var height = _shapeHeight > 0f ? _shapeHeight : Mathf.Abs(end.Y - _dragOrigin.Y);
+            var corner = _dragOrigin + new Vector2(direction.X * width, direction.Y * height);
+            var min = new Vector2(Math.Min(_dragOrigin.X, corner.X), Math.Min(_dragOrigin.Y, corner.Y));
+            var max = new Vector2(Math.Max(_dragOrigin.X, corner.X), Math.Max(_dragOrigin.Y, corner.Y));
+            if (width < 0.05f || height < 0.05f) return;
             _points.AddRange([min, new Vector2(max.X, min.Y), max, new Vector2(min.X, max.Y)]);
         }
         else if (_tool is SketchTool.Circle or SketchTool.Ellipse)
         {
             var delta = end - _dragOrigin;
-            var radiusX = _tool == SketchTool.Circle ? delta.Length() : Mathf.Abs(delta.X);
-            var radiusY = _tool == SketchTool.Circle ? radiusX : Mathf.Abs(delta.Y);
+            var radiusX = _tool == SketchTool.Circle
+                ? (_shapeRadius > 0f ? _shapeRadius : delta.Length())
+                : (_shapeWidth > 0f ? _shapeWidth * 0.5f : Mathf.Abs(delta.X));
+            var radiusY = _tool == SketchTool.Circle
+                ? radiusX
+                : (_shapeHeight > 0f ? _shapeHeight * 0.5f : Mathf.Abs(delta.Y));
             if (radiusX < 0.05f || radiusY < 0.05f) return;
             var center = _tool == SketchTool.Circle ? _dragOrigin : (_dragOrigin + end) * 0.5f;
+            if (_tool == SketchTool.Ellipse && (_shapeWidth > 0f || _shapeHeight > 0f))
+                center = _dragOrigin + new Vector2(
+                    Mathf.Sign(delta.X == 0 ? 1 : delta.X) * radiusX,
+                    Mathf.Sign(delta.Y == 0 ? 1 : delta.Y) * radiusY);
             const int segments = 64;
             for (var i = 0; i < segments; i++)
             {
