@@ -11,6 +11,7 @@ public partial class EditorWorkspace : Control
     private readonly ProjectDocument _document;
     private readonly CommandHistory _history = new();
     private string _currentFilePath = string.Empty;
+    private string _savedDocumentJson = string.Empty;
     private SubViewport _viewport = null!;
     private Node3D _modelRoot = null!;
     private Camera3D _camera = null!;
@@ -34,6 +35,31 @@ public partial class EditorWorkspace : Control
         BuildLayout();
         CreateSceneWorld();
         AddPrimitiveBox();
+        _savedDocumentJson = SerializeDocument();
+    }
+
+    private string SerializeDocument() => JsonSerializer.Serialize(_document);
+
+    private bool HasUnsavedChanges() => !string.IsNullOrEmpty(_savedDocumentJson) && SerializeDocument() != _savedDocumentJson;
+
+    private void ConfirmDiscardChanges(Action continueAction)
+    {
+        if (!HasUnsavedChanges())
+        {
+            continueAction();
+            return;
+        }
+
+        var dialog = new ConfirmationDialog
+        {
+            Title = "Modifications non enregistrées",
+            DialogText = "Ce projet contient des modifications non enregistrées. Les abandonner ?",
+            OkButtonText = "Abandonner les modifications",
+            CancelButtonText = "Continuer l’édition"
+        };
+        dialog.Confirmed += continueAction;
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(480, 190));
     }
 
     private void BuildLayout()
@@ -46,8 +72,8 @@ public partial class EditorWorkspace : Control
         var toolbar = new HBoxContainer { CustomMinimumSize = new Vector2(0, 46) };
         toolbar.AddThemeConstantOverride("separation", 8);
         root.AddChild(toolbar);
-        AddToolButton(toolbar, "Nouveau", NewProject);
-        AddToolButton(toolbar, "Ouvrir", ShowOpenDialog);
+        AddToolButton(toolbar, "Nouveau", () => ConfirmDiscardChanges(NewProject));
+        AddToolButton(toolbar, "Ouvrir", () => ConfirmDiscardChanges(ShowOpenDialog));
         AddToolButton(toolbar, "Enregistrer", SaveProject);
         AddToolButton(toolbar, "Ajouter une pièce", AddPrimitiveBox);
         AddToolButton(toolbar, "Annuler", () => { _history.Undo(); RefreshAfterHistory(); });
@@ -162,6 +188,7 @@ public partial class EditorWorkspace : Control
             _document.ModifiedUtc = DateTime.UtcNow;
             var json = JsonSerializer.Serialize(_document, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(path, json);
+            _savedDocumentJson = json;
             _currentFilePath = path;
             _selectionLabel.Text = "Projet enregistré : " + Path.GetFileName(path);
         }
@@ -188,6 +215,7 @@ public partial class EditorWorkspace : Control
             _currentFilePath = path;
             _history.Clear();
             RestoreDocument(JsonSerializer.Serialize(_document));
+            _savedDocumentJson = SerializeDocument();
             _selectionLabel.Text = "Projet ouvert : " + Path.GetFileName(path);
         }
         catch (Exception exception)
@@ -260,7 +288,7 @@ public partial class EditorWorkspace : Control
         if (key.CtrlPressed && key.Keycode == Key.S)
             SaveProject();
         else if (key.CtrlPressed && key.Keycode == Key.O)
-            ShowOpenDialog();
+            ConfirmDiscardChanges(ShowOpenDialog);
         else if (key.CtrlPressed && key.Keycode == Key.D)
             DuplicateSelected();
         else if (key.CtrlPressed && key.Keycode == Key.Z)
