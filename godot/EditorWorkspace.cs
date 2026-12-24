@@ -784,6 +784,51 @@ public partial class EditorWorkspace : Control
         });
         var partId = _selected.GetMeta("part_id", "").AsString();
         var selectedPart = _document.Parts.Find(p => p.Id.ToString() == partId);
+        if (selectedPart?.FeatureId is Guid featureId)
+        {
+            var feature = _document.Extrusions.FirstOrDefault(item => item.Id == featureId);
+            if (feature is not null)
+            {
+                _inspector.AddChild(new Label { Text = "FONCTION — EXTRUSION" });
+                _inspector.AddChild(new Label { Text = "Longueur (m)" });
+                var distance = new SpinBox
+                {
+                    MinValue = 0.01,
+                    MaxValue = 100000,
+                    Step = 0.1,
+                    Value = feature.Distance,
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill
+                };
+                distance.ValueChanged += value =>
+                {
+                    if (_syncingInspector) return;
+                    RecordInspectorEdit(() =>
+                    {
+                        feature.Distance = Math.Max(0.01, value);
+                        RebuildSelectedGeometry();
+                    }, "Modifier la longueur d’extrusion");
+                };
+                _inspector.AddChild(distance);
+
+                var reverse = new CheckButton
+                {
+                    Text = "Inverser le sens",
+                    ButtonPressed = feature.ReverseDirection
+                };
+                reverse.Toggled += value =>
+                {
+                    if (_syncingInspector) return;
+                    RecordInspectorEdit(() =>
+                    {
+                        feature.ReverseDirection = value;
+                        RebuildSelectedGeometry();
+                    }, "Inverser l’extrusion");
+                };
+                _inspector.AddChild(reverse);
+                _inspector.AddChild(new Label { Text = "Profil : " + (_document.Sketches.FirstOrDefault(item => item.Id == feature.SketchId)?.Profiles.FirstOrDefault()?.Name ?? "Introuvable") });
+            }
+        }
+
         if (selectedPart is not null && selectedPart.FeatureId is null)
         {
             _inspector.AddChild(new Label { Text = "GÉOMÉTRIE — dimensions" });
