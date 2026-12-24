@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AstralForge.Domain;
+using AstralForge.Validation;
 
 namespace AstralForge.Exchange;
 
@@ -23,6 +24,11 @@ public static class ShipExchangeExporter
     public static ShipExchangeDocument CreateDocument(ProjectDocument project)
     {
         ArgumentNullException.ThrowIfNull(project);
+        ProjectDocumentValidator.Validate(project);
+
+        if (project.Sketches.Count > 0 || project.Extrusions.Count > 0)
+            throw new NotSupportedException(
+                "Sketch and extrusion features cannot be exported yet because no CAD kernel has evaluated them into final geometry.");
 
         var document = new ShipExchangeDocument
         {
