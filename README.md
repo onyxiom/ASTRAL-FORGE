@@ -13,9 +13,9 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the technical boundaries and exchange
 
 ## Current implementation
 
-The Godot prototype currently provides a 3D viewport, primitive parts, selection, transform editing, editable dimensions, duplication, deletion, a parts list and basic undo/redo.
+The Godot prototype currently provides a 3D viewport, primitive parts, selection, transform editing, editable dimensions, duplication, deletion, a parts list and basic undo/redo. Its 2D sketch editor includes pen, line, rectangle, circle and ellipse tools, grid snapping, axis constraints, segment-length control, exact rectangle/ellipse width and height, circle radius, editable sketch vertices and polygon extrusion. Shape dimensions are displayed on the sketch canvas.
 
-An initial versioned ship exchange contract is being established. At this stage it exports parametric primitive descriptions and transforms; it does **not** yet produce complete CAD solids or game-ready meshes.
+An initial versioned ship exchange contract is being established. At this stage, sketch extrusion is tessellated into preview meshes and primitive descriptions/transforms can be exchanged; it does **not** yet provide a precision CAD solid kernel or complete game-ready export.
 
 ## Open the Godot project
 
@@ -35,6 +35,6 @@ dotnet build godot/AstralForge.csproj --configuration Release
 
 ## Important limitations
 
-ASTRAL FORGE is an early modeling prototype, not yet a complete CAD application or a validated spacecraft engineering tool. The current geometry system is primitive/mesh-based. A dedicated geometry kernel, feature history, sketches, robust boolean operations, assembly constraints and STEP export still need to be implemented.
+ASTRAL FORGE is an early modeling prototype, not yet a complete CAD application or a validated spacecraft engineering tool. The current geometry system is primitive- and polygon-mesh-based. Sketches and a basic extrusion feature exist, but there is no dedicated precision geometry kernel, robust boolean operations, fillet/chamfer system, assembly constraints or STEP import/export yet. Circle and ellipse contours are currently approximated by polygon vertices.
 
 No spacecraft design produced by the prototype should be treated as certified for real-world construction or operation.
