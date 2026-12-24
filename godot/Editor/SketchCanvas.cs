@@ -289,6 +289,10 @@ public partial class SketchCanvas : Control
 
         if (_points.Count >= 3)
             DrawLine(ToCanvas(_points[^1]), ToCanvas(_points[0]), new Color(0.35f, 0.82f, 1f, 0.8f), 1.5f);
+
+        if (_points.Count >= 3 && _tool is SketchTool.Rectangle or SketchTool.Circle or SketchTool.Ellipse)
+            DrawShapeDimensions();
+
         if (_tool == SketchTool.Pen && _points.Count > 0)
         {
             var preview = SketchPoint(_cursor, Input.IsKeyPressed(Key.Shift));
@@ -320,6 +324,35 @@ public partial class SketchCanvas : Control
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
             $"Sommets : {_points.Count}  |  Entrée : extruder  |  Échap : annuler  |  Clic droit : retirer",
             HorizontalAlignment.Left, -1, 14, Colors.White);
+    }
+
+
+    private void DrawShapeDimensions()
+    {
+        if (_tool == SketchTool.Circle)
+        {
+            var center = ToCanvas(_dragOrigin);
+            var radius = _dragOrigin.DistanceTo(_points[0]);
+            DrawString(ThemeDB.FallbackFont, center + new Vector2(12, -12),
+                $"R = {radius:0.00} m  |  Ø = {radius * 2f:0.00} m",
+                HorizontalAlignment.Left, -1, 14, new Color(1f, 0.84f, 0.48f));
+            return;
+        }
+
+        var minX = _points.Min(point => point.X);
+        var maxX = _points.Max(point => point.X);
+        var minY = _points.Min(point => point.Y);
+        var maxY = _points.Max(point => point.Y);
+        var width = maxX - minX;
+        var height = maxY - minY;
+        var topCenter = ToCanvas(new Vector2((minX + maxX) * 0.5f, maxY));
+        DrawString(ThemeDB.FallbackFont, topCenter + new Vector2(-30, -12),
+            $"L = {width:0.00} m",
+            HorizontalAlignment.Left, -1, 14, new Color(1f, 0.84f, 0.48f));
+        var rightCenter = ToCanvas(new Vector2(maxX, (minY + maxY) * 0.5f));
+        DrawString(ThemeDB.FallbackFont, rightCenter + new Vector2(10, 4),
+            $"H = {height:0.00} m",
+            HorizontalAlignment.Left, -1, 14, new Color(1f, 0.84f, 0.48f));
     }
 
     private void DrawMeasurement(Vector2 start, Vector2 end, Color color)
