@@ -188,7 +188,7 @@ public partial class EditorWorkspace : Control
             _document.ModifiedUtc = DateTime.UtcNow;
             var json = JsonSerializer.Serialize(_document, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(path, json);
-            _savedDocumentJson = json;
+            _savedDocumentJson = SerializeDocument();
             _currentFilePath = path;
             _selectionLabel.Text = "Projet enregistré : " + Path.GetFileName(path);
         }
