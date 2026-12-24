@@ -15,6 +15,15 @@ Application de conception 3D de vaisseaux spatiaux, en cours de développement.
 4. Laisser Godot restaurer et compiler le projet C#.
 5. Lancer la scène principale avec F6 ou le bouton ▶.
 
+## Gestion des fichiers
+
+- **Nouveau** : créer une scène de départ.
+- **Ouvrir** : charger un fichier de projet `.astral.json`.
+- **Enregistrer** : sauvegarder le projet dans le fichier courant ; au premier enregistrement, choisir un emplacement.
+- Raccourcis : Ctrl+O pour ouvrir et Ctrl+S pour enregistrer.
+
+Note : les modifications de géométrie et de transformation sont sauvegardées dans le document. La confirmation avant de quitter avec des modifications non enregistrées et l'historique des modifications après rechargement restent à développer.
+
 ## Guide intégré
 
 Dans l'éditeur, cliquer sur **Aide / Touches** dans la barre du haut ou appuyer sur **F1**.

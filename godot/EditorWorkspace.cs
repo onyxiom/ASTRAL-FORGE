@@ -113,6 +113,7 @@ public partial class EditorWorkspace : Control
         }
         Select(null);
         AddPrimitiveBox();
+        _history.Clear();
     }
 
     private void SaveProject()
@@ -185,6 +186,7 @@ public partial class EditorWorkspace : Control
             _document.ModifiedUtc = loaded.ModifiedUtc;
             _document.Parts = loaded.Parts ?? [];
             _currentFilePath = path;
+            _history.Clear();
             RestoreDocument(JsonSerializer.Serialize(_document));
             _selectionLabel.Text = "Projet ouvert : " + Path.GetFileName(path);
         }
