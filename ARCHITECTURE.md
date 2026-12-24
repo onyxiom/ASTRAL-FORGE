@@ -8,7 +8,7 @@ A future, separate product named ASTRAL GAME will consume ships exported by ASTR
 
 ## Source of truth and pipeline
 
-1. **Native design document** — editable source of truth. Stores design intent: stable part IDs, parametric definitions, dimensions, transforms, assembly relationships, material assignments, and later feature history.
+1. **Native design document** — editable source of truth. Stores design intent: stable part IDs, parametric definitions, dimensions, transforms, assembly relationships, material assignments, 2D sketch planes, closed sketch profiles and extrusion feature parameters.
 2. **Geometry kernel** — responsible for exact/parametric geometry operations. Godot is the application shell and viewport, not the CAD kernel. Open CASCADE is an evaluation target for B-rep operations and STEP interoperability; no integration is claimed yet.
 3. **Exchange document** — versioned, engine-independent description of a finished ship. It carries units, coordinate convention, stable IDs, hierarchy, geometry references, materials, and component metadata.
 4. **Game build** — a separate importer converts exchange data into optimized runtime meshes, collision, LODs, navigation and game-specific systems.
@@ -18,7 +18,7 @@ A future, separate product named ASTRAL GAME will consume ships exported by ASTR
 ### ASTRAL FORGE
 - Domain: native design document and stable design entities.
 - Geometry: CAD kernel adapter and modeling operations.
-- Features: sketch, extrusion, revolve, boolean, fillet/chamfer and other feature history.
+- Features: sketch, extrusion, revolve, boolean, fillet/chamfer and other feature history. The first native records for sketch planes, polygon profiles and extrusion parameters exist; they are not yet evaluated by a geometry kernel.
 - Assemblies: component hierarchy, constraints and references.
 - Materials: physical and visual material definitions.
 - Exchange: versioned export contract, validation and exporters.
@@ -41,7 +41,7 @@ A future, separate product named ASTRAL GAME will consume ships exported by ASTR
 - Export is a derived artifact; it does not replace or mutate the native project.
 - Breaking contract changes require a new version and an explicit migration path.
 
-The first implementation exports the currently supported parametric primitives. It does **not** yet export a tessellated production mesh, STEP solid, full assembly constraints, or game-ready physics. Those require later geometry-kernel and assembly work.
+The first implementation exports the currently supported parametric primitives. It does **not** yet export a tessellated production mesh, STEP solid, evaluated sketch/extrusion geometry, full assembly constraints, or game-ready physics. Export is blocked when unevaluated sketch or extrusion records are present, rather than silently dropping design data. Those require later geometry-kernel and assembly work.
 
 ## External project policy
 
