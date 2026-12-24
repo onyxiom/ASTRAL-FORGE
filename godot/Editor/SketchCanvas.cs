@@ -161,7 +161,8 @@ public partial class SketchCanvas : Control
             {
                 var angle = Mathf.Tau * i / segments;
                 var point = center + new Vector2(Mathf.Cos(angle) * radiusX, Mathf.Sin(angle) * radiusY);
-                _points.Add(SnapToGrid(point));
+                // Keep the curve smooth: snap its defining drag points, not every generated vertex.
+                _points.Add(point);
             }
         }
     }
