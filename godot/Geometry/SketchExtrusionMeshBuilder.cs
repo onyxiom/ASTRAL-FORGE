@@ -20,8 +20,34 @@ public static class SketchExtrusionMeshBuilder
         Vector3 At(int index, bool top) { var p = points[index]; var q = origin + u * (float)p.X + v * (float)p.Y; return top ? q + direction : q; }
         var surface = new SurfaceTool();
         surface.Begin(Mesh.PrimitiveType.Triangles);
-        foreach (var t in triangles) { Add(surface, At(t.A, false), At(t.C, false), At(t.B, false)); Add(surface, At(t.A, true), At(t.B, true), At(t.C, true)); }
-        for (var i = 0; i < points.Count; i++) { var j = (i + 1) % points.Count; var a = At(i, false); var b = At(j, false); var c = At(j, true); var d = At(i, true); Add(surface, a, b, c); Add(surface, a, c, d); }
+        foreach (var t in triangles)
+        {
+            if (feature.ReverseDirection)
+            {
+                Add(surface, At(t.A, false), At(t.B, false), At(t.C, false));
+                Add(surface, At(t.A, true), At(t.C, true), At(t.B, true));
+            }
+            else
+            {
+                Add(surface, At(t.A, false), At(t.C, false), At(t.B, false));
+                Add(surface, At(t.A, true), At(t.B, true), At(t.C, true));
+            }
+        }
+        for (var i = 0; i < points.Count; i++)
+        {
+            var j = (i + 1) % points.Count;
+            var a = At(i, false); var b = At(j, false); var c = At(j, true); var d = At(i, true);
+            if (feature.ReverseDirection)
+            {
+                Add(surface, a, c, b);
+                Add(surface, a, d, c);
+            }
+            else
+            {
+                Add(surface, a, b, c);
+                Add(surface, a, c, d);
+            }
+        }
         surface.GenerateNormals();
         return surface.Commit();
     }
