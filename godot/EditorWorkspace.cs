@@ -4,6 +4,7 @@ using System.IO;
 using AstralForge.Commands;
 using AstralForge.Domain;
 using AstralForge.Exchange;
+using AstralForge.Validation;
 
 namespace AstralForge.Editor;
 
@@ -254,11 +255,11 @@ public partial class EditorWorkspace : Control
         try
         {
             var loaded = JsonSerializer.Deserialize<ProjectDocument>(File.ReadAllText(path));
-            if (loaded is null || loaded.SchemaVersion != 1)
-            {
-                ShowMessage("Projet incompatible", "Ce fichier n’est pas un projet ASTRAL FORGE pris en charge.");
-                return;
-            }
+            if (loaded is null)
+                throw new InvalidDataException("Le fichier ne contient aucun projet.");
+
+            ProjectDocumentValidator.Validate(loaded);
+
             _document.Name = loaded.Name;
             _document.CreatedUtc = loaded.CreatedUtc;
             _document.ModifiedUtc = loaded.ModifiedUtc;
