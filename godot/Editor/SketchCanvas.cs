@@ -95,7 +95,7 @@ public partial class SketchCanvas : Control
                 }
                 else
                 {
-                    _points.Add(SnapToGrid(ToSketch(mouse.Position)));
+                    _points.Add(SketchPoint(mouse.Position, mouse.ShiftPressed));
                 }
                 QueueRedraw();
                 AcceptEvent();
@@ -109,7 +109,7 @@ public partial class SketchCanvas : Control
                 }
                 if (_lineDragging)
                 {
-                    var end = SnapToGrid(ToSketch(mouse.Position));
+                    var end = SketchPoint(mouse.Position, mouse.ShiftPressed);
                     if (_dragOrigin.DistanceTo(end) >= 0.05f)
                     {
                         if (_points.Count == 0) _points.Add(_dragOrigin);
