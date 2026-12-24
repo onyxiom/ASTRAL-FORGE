@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.IO;
 using AstralForge.Commands;
 using AstralForge.Domain;
+using AstralForge.Exchange;
 
 namespace AstralForge.Editor;
 
@@ -77,6 +78,7 @@ public partial class EditorWorkspace : Control
         AddToolButton(toolbar, "Nouveau", () => ConfirmDiscardChanges(NewProject));
         AddToolButton(toolbar, "Ouvrir", () => ConfirmDiscardChanges(ShowOpenDialog));
         AddToolButton(toolbar, "Enregistrer", SaveProject);
+        AddToolButton(toolbar, "Exporter pour le jeu", ShowExportDialog);
         AddToolButton(toolbar, "Ajouter une pièce", AddPrimitiveBox);
         AddToolButton(toolbar, "Annuler", () => { _history.Undo(); RefreshAfterHistory(); });
         AddToolButton(toolbar, "Rétablir", () => { _history.Redo(); RefreshAfterHistory(); });
@@ -168,6 +170,37 @@ public partial class EditorWorkspace : Control
             return;
         }
         SaveToPath(_currentFilePath);
+    }
+
+    private void ShowExportDialog()
+    {
+        var dialog = new FileDialog
+        {
+            Title = "Exporter un vaisseau pour ASTRAL GAME",
+            FileMode = FileDialog.FileModeEnum.SaveFile,
+            Access = FileDialog.AccessEnum.Filesystem,
+            CurrentFile = "MonVaisseau.astralship.json"
+        };
+        dialog.AddFilter("*.astralship.json", "Vaisseau ASTRAL — format d’échange");
+        dialog.FileSelected += ExportToPath;
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(850, 560));
+    }
+
+    private void ExportToPath(string path)
+    {
+        try
+        {
+            var exportPath = path.EndsWith(".astralship.json", StringComparison.OrdinalIgnoreCase)
+                ? path
+                : path + ".astralship.json";
+            ShipExchangeExporter.ExportJson(_document, exportPath);
+            _selectionLabel.Text = "Export jeu créé : " + Path.GetFileName(exportPath);
+        }
+        catch (Exception exception)
+        {
+            ShowMessage("Impossible d’exporter le vaisseau", exception.Message);
+        }
     }
 
     private void ShowSaveDialog()
@@ -268,7 +301,8 @@ public partial class EditorWorkspace : Control
                 "FICHIERS\\n" +
                 "• Nouveau : démarrer un modèle vide.\\n" +
                 "• Ouvrir : charger un fichier .astral.json (Ctrl+O).\\n" +
-                "• Enregistrer : sauvegarder votre vaisseau (Ctrl+S).\\n\\n" +
+                "• Enregistrer : sauvegarder le projet source (Ctrl+S).\\n" +
+                "• Exporter pour le jeu : créer un fichier .astralship.json séparé pour le futur ASTRAL GAME.\\n\\n" +
                 "CRÉER ET MODIFIER\\n" +
                 "• Bibliothèque à gauche : cliquez sur Bloc, Cylindre, Sphère ou Cône pour ajouter une pièce.\\n" +
                 "• Structure à gauche : sélectionnez directement une pièce de la liste.\\n" +
