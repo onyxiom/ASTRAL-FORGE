@@ -51,6 +51,12 @@ public static class ProjectDocumentValidator
         }
 
         ValidateAcyclic(parts.ToDictionary(pair => pair.Key, pair => pair.Value.ParentId));
+        var featureIds = document.Extrusions.Select(feature => feature.Id).ToHashSet();
+        foreach (var part in document.Parts)
+        {
+            if (part.FeatureId is Guid featureId && !featureIds.Contains(featureId))
+                throw new InvalidDataException($"Part {part.Id} references an extrusion feature that does not exist.");
+        }
     }
 
     private static void ValidateSketches(ProjectDocument document)
