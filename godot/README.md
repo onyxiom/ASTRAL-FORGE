@@ -30,7 +30,7 @@ Résumé des commandes :
 - Inspecteur à droite : modifier position, rotation, échelle et dimensions.
 - Les boutons de la barre d'outils servent à dupliquer, supprimer, annuler, rétablir et réinitialiser la vue.
 
-Les raccourcis clavier d'édition ne sont pas encore configurés. F1 ouvre le guide.
+Raccourcis : F1 ouvre le guide, Ctrl+D duplique, Ctrl+Z annule, Ctrl+Y rétablit, Suppr supprime la sélection et Début/Home réinitialise la caméra. Les raccourcis d'édition sont ignorés pendant la saisie dans un champ de texte de l'inspecteur.
 
 ## État actuel
 

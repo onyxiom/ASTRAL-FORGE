@@ -117,8 +117,14 @@ public partial class EditorWorkspace : Control
                 "• Dupliquer : crée une copie de la pièce sélectionnée.\\n" +
                 "• Supprimer : retire la pièce sélectionnée.\\n" +
                 "• Annuler / Rétablir : revenir sur les ajouts, copies et suppressions.\\n\\n" +
-                "ASTUCE : commencez par ajouter quelques primitives, sélectionnez-les, puis essayez le gizmo et les champs de l’inspecteur. " +
-                "Les raccourcis clavier ne sont pas encore configurés : utilisez les boutons de la barre d’outils."
+                "RACCOURCIS CLAVIER\n" +
+                "• F1 : ouvrir ce guide.\n" +
+                "• Ctrl + D : dupliquer la pièce sélectionnée.\n" +
+                "• Ctrl + Z : annuler.\n" +
+                "• Ctrl + Y : rétablir.\n" +
+                "• Suppr : supprimer la pièce sélectionnée.\n" +
+                "• Début (Home) : réinitialiser la caméra.\n\n" +
+                "ASTUCE : commencez par ajouter un bloc, sélectionnez-le, déplacez-le avec une flèche, puis changez sa largeur dans l’inspecteur."
         };
         AddChild(dialog);
         dialog.PopupCentered(new Vector2I(620, 560));
@@ -127,11 +133,38 @@ public partial class EditorWorkspace : Control
     public override void _UnhandledKeyInput(InputEvent input)
     {
         if (input is not InputEventKey key || !key.Pressed || key.Echo) return;
+
         if (key.Keycode == Key.F1)
         {
             ShowHelp();
             GetViewport().SetInputAsHandled();
+            return;
         }
+
+        // Laisser les champs de l’inspecteur recevoir les frappes pendant la saisie.
+        var focusOwner = GetViewport().GuiGetFocusOwner();
+        if (focusOwner is LineEdit or TextEdit or SpinBox) return;
+
+        if (key.CtrlPressed && key.Keycode == Key.D)
+            DuplicateSelected();
+        else if (key.CtrlPressed && key.Keycode == Key.Z)
+        {
+            _history.Undo();
+            RefreshAfterHistory();
+        }
+        else if (key.CtrlPressed && key.Keycode == Key.Y)
+        {
+            _history.Redo();
+            RefreshAfterHistory();
+        }
+        else if (key.Keycode == Key.Delete)
+            DeleteSelected();
+        else if (key.Keycode == Key.Home)
+            ResetCamera();
+        else
+            return;
+
+        GetViewport().SetInputAsHandled();
     }
 
     private static void AddToolButton(Container parent, string text, Action action)
