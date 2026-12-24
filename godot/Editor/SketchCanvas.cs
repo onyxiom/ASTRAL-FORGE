@@ -14,6 +14,7 @@ public partial class SketchCanvas : Control
     private readonly List<Vector2> _points = [];
     private Vector2 _cursor;
     private Vector2 _dragOrigin;
+    private Vector2 _dragPointOrigin;
     private int _draggedPoint = -1;
     private bool _shapeDragging;
     private bool _lineDragging;
@@ -78,9 +79,10 @@ public partial class SketchCanvas : Control
                     _draggedPoint = FindPointNear(mouse.Position);
                     if (_draggedPoint < 0)
                     {
-                        _points.Add(SketchPoint(mouse.Position, mouse.ShiftPressed));
+                        _points.Add(SketchPoint(mouse.Position, Input.IsKeyPressed(Key.Shift)));
                         _draggedPoint = _points.Count - 1;
                     }
+                    _dragPointOrigin = _points[_draggedPoint];
                 }
                 else if (_tool == SketchTool.Line)
                 {
@@ -109,7 +111,7 @@ public partial class SketchCanvas : Control
                 }
                 if (_lineDragging)
                 {
-                    var end = SketchPoint(mouse.Position, mouse.ShiftPressed);
+                    var end = ConstrainFrom(_dragOrigin, SnapToGrid(ToSketch(mouse.Position)), Input.IsKeyPressed(Key.Shift));
                     if (_dragOrigin.DistanceTo(end) >= 0.05f)
                     {
                         if (_points.Count == 0) _points.Add(_dragOrigin);
@@ -132,7 +134,7 @@ public partial class SketchCanvas : Control
         {
             _cursor = motion.Position;
             if (_draggedPoint >= 0)
-                _points[_draggedPoint] = SnapToGrid(ToSketch(motion.Position));
+                _points[_draggedPoint] = ConstrainFrom(_dragPointOrigin, SnapToGrid(ToSketch(motion.Position)), Input.IsKeyPressed(Key.Shift));
             else if (_shapeDragging)
                 UpdateDragShape(motion.Position);
             QueueRedraw();
@@ -161,8 +163,14 @@ public partial class SketchCanvas : Control
     private Vector2 SketchPoint(Vector2 screenPosition, bool constrainAxis)
     {
         var point = SnapToGrid(ToSketch(screenPosition));
-        if (!constrainAxis || _points.Count == 0) return point;
-        var origin = _points[^1];
+        return constrainAxis && _points.Count > 0
+            ? ConstrainFrom(_points[^1], point, true)
+            : point;
+    }
+
+    private static Vector2 ConstrainFrom(Vector2 origin, Vector2 point, bool constrainAxis)
+    {
+        if (!constrainAxis) return point;
         var delta = point - origin;
         return Mathf.Abs(delta.X) >= Mathf.Abs(delta.Y)
             ? new Vector2(point.X, origin.Y)
