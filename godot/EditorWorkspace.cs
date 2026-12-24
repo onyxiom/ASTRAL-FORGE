@@ -107,6 +107,18 @@ public partial class EditorWorkspace : Control
         AddToolButton(sketchTools, "Sélection", () => ActivateSketchTool(SketchCanvas.SketchTool.Select));
         AddToolButton(sketchTools, "Stylo", () => ActivateSketchTool(SketchCanvas.SketchTool.Pen));
         AddToolButton(sketchTools, "Ligne", () => ActivateSketchTool(SketchCanvas.SketchTool.Line));
+        sketchTools.AddChild(new Label { Text = "Longueur segment (m)", VerticalAlignment = VerticalAlignment.Center });
+        var segmentLength = new SpinBox
+        {
+            MinValue = 0,
+            MaxValue = 100000,
+            Step = 0.1,
+            Value = 0,
+            CustomMinimumSize = new Vector2(105, 0),
+            TooltipText = "0 = longueur libre ; une valeur positive impose la longueur du prochain segment."
+        };
+        segmentLength.ValueChanged += value => _sketchCanvas?.SetSegmentLength((float)value);
+        sketchTools.AddChild(segmentLength);
         AddToolButton(sketchTools, "Rectangle", () => ActivateSketchTool(SketchCanvas.SketchTool.Rectangle));
         AddToolButton(sketchTools, "Cercle", () => ActivateSketchTool(SketchCanvas.SketchTool.Circle));
         AddToolButton(sketchTools, "Ellipse", () => ActivateSketchTool(SketchCanvas.SketchTool.Ellipse));
@@ -365,6 +377,7 @@ public partial class EditorWorkspace : Control
                 "• Structure à gauche : sélectionnez directement une pièce de la liste.\\n" +
                 "• Inspecteur à droite : renommez les pièces et modifiez position, rotation, échelle et dimensions.\\n" +
                 "• Dessiner une esquisse 2D : cliquez dans la vue pour placer les points du contour.\\n" +
+                "• Longueur segment : 0 = libre ; une valeur positive impose la longueur des segments du Stylo et de la Ligne.\\n" +
                 "• Modifier l’esquisse : sélectionnez une extrusion, puis utilisez le bouton dans l’inspecteur. Faites glisser les sommets pour les déplacer.\\n" +
                 "• Clic droit ou Retour arrière : retirer le dernier point ; Entrée : fermer et extruder ; Échap : annuler.\\n" +
                 "• Pour une extrusion : modifiez sa longueur ou inversez son sens dans la section Fonction.\\n" +
