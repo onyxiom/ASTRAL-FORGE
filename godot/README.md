@@ -39,7 +39,7 @@ In the editor, click Aide / Touches or press F1.
 
 ## Current development status
 
-The current viewport is an early modeling prototype with primitives, selection, move/rotate/scale axis interactions, editable dimensions, duplication, deletion, a part list, basic undo/redo and an interactive polygon sketch-to-extrusion workflow. Sketch editing supports reopening an extrusion profile from the inspector, dragging existing vertices, adding points and removing the last point. It remains limited to straight polygon segments. Multiple profiles/holes, curved sketch entities, a concrete parametric CAD kernel, robust booleans, assembly constraints and precise neutral CAD export remain future work. The native sketch/profile/extrusion data model is an initial foundation, not a working CAD feature pipeline.
+The current viewport is an early modeling prototype with primitives, selection, move/rotate/scale axis interactions, editable dimensions, duplication, deletion, a part list, basic undo/redo and an interactive polygon sketch-to-extrusion workflow. Sketch editing supports reopening an extrusion profile from the inspector, dragging existing vertices, adding points and removing the last point. It remains limited to straight polygon segments. The Ligne tool creates chained straight segments; there are not yet editable arc entities or dimensional/geometric constraints. Multiple profiles/holes, curved sketch entities, a concrete parametric CAD kernel, robust booleans, assembly constraints and precise neutral CAD export remain future work. The native sketch/profile/extrusion data model is an initial foundation, not a working CAD feature pipeline.
 
 ## Build
 
