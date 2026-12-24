@@ -24,6 +24,7 @@ public partial class EditorWorkspace : Control
     private int _draggingAxis = -1;
     private Vector2 _lastMouse, _dragStartMouse, _dragScreenDirection;
     private Vector3 _dragStartPosition, _dragWorldAxis;
+    private string _dragBeforeJson = string.Empty;
     private float _dragWorldPerPixel;
     private const double SnapStep = 0.5;
 
@@ -468,7 +469,7 @@ public partial class EditorWorkspace : Control
                 if (!TryBeginAxisDrag(button.Position)) Pick(button.Position);
             }
             else if (button.ButtonIndex == MouseButton.Left && !button.Pressed)
-                _draggingAxis = -1;
+                FinishAxisDrag();
             else if (button.Pressed && button.ButtonIndex == MouseButton.WheelUp)
                 _distance = Mathf.Max(3f, _distance * 0.88f);
             else if (button.Pressed && button.ButtonIndex == MouseButton.WheelDown)
@@ -525,11 +526,34 @@ public partial class EditorWorkspace : Control
         _draggingAxis = bestAxis;
         _dragStartMouse = mousePosition;
         _dragStartPosition = _selected.Position;
+        _dragBeforeJson = SerializeDocument();
         _dragWorldAxis = axes[bestAxis];
         _dragScreenDirection = bestDirection;
         _dragWorldPerPixel = bestWorldPerPixel;
         _orbiting = false;
         return true;
+    }
+
+    private void FinishAxisDrag()
+    {
+        if (_draggingAxis < 0) return;
+        _draggingAxis = -1;
+        if (!string.IsNullOrEmpty(_dragBeforeJson)) RecordSnapshotChange(_dragBeforeJson, "Déplacer une pièce");
+        _dragBeforeJson = string.Empty;
+    }
+
+    private void RecordInspectorEdit(Action mutation, string description)
+    {
+        var before = SerializeDocument();
+        mutation();
+        RecordSnapshotChange(before, description);
+    }
+
+    private void RecordSnapshotChange(string before, string description)
+    {
+        var after = SerializeDocument();
+        if (before == after) return;
+        _history.RecordExecuted(new SnapshotCommand(description, () => RestoreDocument(after), () => RestoreDocument(before)));
     }
 
     private void UpdateAxisDrag(Vector2 mousePosition)
@@ -663,7 +687,7 @@ public partial class EditorWorkspace : Control
             };
             spin.ValueChanged += value =>
             {
-                if (!_syncingInspector) changed(index, value);
+                if (!_syncingInspector) RecordInspectorEdit(() => changed(index, value), "Modifier " + title);
             };
             column.AddChild(spin);
         }
@@ -690,7 +714,7 @@ public partial class EditorWorkspace : Control
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
                 CustomMinimumSize = new Vector2(78, 0)
             };
-            spin.ValueChanged += value => { if (!_syncingInspector) changed(index, value); };
+            spin.ValueChanged += value => { if (!_syncingInspector) RecordInspectorEdit(() => changed(index, value), "Modifier les dimensions"); };
             column.AddChild(spin);
         }
     }
