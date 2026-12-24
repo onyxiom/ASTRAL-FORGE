@@ -438,7 +438,9 @@ public partial class EditorWorkspace : Control
         var sketch = new Sketch2D
         {
             Name = "Esquisse rectangle",
-            PlaneOrigin = new Vector3Data(-1.25, 0, -0.75),
+            PlaneOrigin = new Vector3Data(-1.25, 0, 0.75),
+            AxisU = new Vector3Data(1, 0, 0),
+            AxisV = new Vector3Data(0, 0, -1),
             Profiles =
             [
                 new SketchProfile
@@ -782,7 +784,7 @@ public partial class EditorWorkspace : Control
         });
         var partId = _selected.GetMeta("part_id", "").AsString();
         var selectedPart = _document.Parts.Find(p => p.Id.ToString() == partId);
-        if (selectedPart is not null)
+        if (selectedPart is not null && selectedPart.FeatureId is null)
         {
             _inspector.AddChild(new Label { Text = "GÉOMÉTRIE — dimensions" });
             var labels = selectedPart.DefinitionId switch
