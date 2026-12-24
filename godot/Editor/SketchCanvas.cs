@@ -15,7 +15,8 @@ public partial class SketchCanvas : Control
     private Vector2 _cursor;
     private Vector2 _dragOrigin;
     private int _draggedPoint = -1;
-    private bool _shapeDragging;\n    private bool _lineDragging;
+    private bool _shapeDragging;
+    private bool _lineDragging;
     private SketchTool _tool = SketchTool.Pen;
 
     public event Action? FinishRequested;
