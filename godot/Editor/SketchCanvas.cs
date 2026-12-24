@@ -3,19 +3,25 @@ using Godot;
 namespace AstralForge.Editor;
 
 /// <summary>
-/// Transparent 2D drawing surface for laying out a simple closed polygon sketch.
-/// Coordinates are measured in metres around the canvas origin.
+/// Interactive 2D sketch editor. Closed profiles are stored as polygon contours;
+/// circles are tessellated into editable polygon vertices for the current preview kernel.
 /// </summary>
 public partial class SketchCanvas : Control
 {
+    public enum SketchTool { Pen, Rectangle, Circle, Select }
+
     private const float PixelsPerMetre = 70f;
     private readonly List<Vector2> _points = [];
     private Vector2 _cursor;
+    private Vector2 _dragOrigin;
     private int _draggedPoint = -1;
+    private bool _shapeDragging;
+    private SketchTool _tool = SketchTool.Pen;
 
     public event Action? FinishRequested;
     public event Action? CancelRequested;
     public IReadOnlyList<Vector2> Points => _points;
+    public SketchTool ActiveTool => _tool;
 
     public SketchCanvas()
     {
@@ -24,11 +30,21 @@ public partial class SketchCanvas : Control
         Visible = false;
     }
 
-    public void Begin(IEnumerable<Vector2>? initialPoints = null)
+    public void SetTool(SketchTool tool)
+    {
+        _tool = tool;
+        _draggedPoint = -1;
+        _shapeDragging = false;
+        QueueRedraw();
+    }
+
+    public void Begin(IEnumerable<Vector2>? initialPoints = null, SketchTool tool = SketchTool.Pen)
     {
         _points.Clear();
         if (initialPoints is not null) _points.AddRange(initialPoints);
+        _tool = tool;
         _draggedPoint = -1;
+        _shapeDragging = false;
         _cursor = Size * 0.5f;
         Visible = true;
         MouseFilter = MouseFilterEnum.Stop;
@@ -41,39 +57,60 @@ public partial class SketchCanvas : Control
         Visible = false;
         MouseFilter = MouseFilterEnum.Ignore;
         _points.Clear();
+        _draggedPoint = -1;
+        _shapeDragging = false;
         QueueRedraw();
     }
 
     public override void _GuiInput(InputEvent @event)
     {
-        if (@event is InputEventMouseButton mouse && mouse.Pressed)
+        if (@event is InputEventMouseButton mouse)
         {
-            if (mouse.ButtonIndex == MouseButton.Left)
+            if (mouse.ButtonIndex == MouseButton.Left && mouse.Pressed)
             {
-                _draggedPoint = FindPointNear(mouse.Position);
-                if (_draggedPoint < 0)
-                    _points.Add(SnapToGrid(ToSketch(mouse.Position)));
                 _cursor = mouse.Position;
+                if (_tool == SketchTool.Select)
+                {
+                    _draggedPoint = FindPointNear(mouse.Position);
+                }
+                else if (_tool is SketchTool.Rectangle or SketchTool.Circle)
+                {
+                    _dragOrigin = SnapToGrid(ToSketch(mouse.Position));
+                    _shapeDragging = true;
+                    _points.Clear();
+                }
+                else
+                {
+                    _points.Add(SnapToGrid(ToSketch(mouse.Position)));
+                }
                 QueueRedraw();
                 AcceptEvent();
             }
-            else if (mouse.ButtonIndex == MouseButton.Right && _points.Count > 0)
+            else if (mouse.ButtonIndex == MouseButton.Left && !mouse.Pressed)
+            {
+                if (_shapeDragging)
+                {
+                    UpdateDragShape(mouse.Position);
+                    _shapeDragging = false;
+                }
+                _draggedPoint = -1;
+                QueueRedraw();
+                AcceptEvent();
+            }
+            else if (mouse.ButtonIndex == MouseButton.Right && mouse.Pressed && _points.Count > 0)
             {
                 _points.RemoveAt(_points.Count - 1);
                 QueueRedraw();
                 AcceptEvent();
             }
         }
-        else if (@event is InputEventMouseButton released && !released.Pressed && released.ButtonIndex == MouseButton.Left)
-        {
-            _draggedPoint = -1;
-            AcceptEvent();
-        }
         else if (@event is InputEventMouseMotion motion)
         {
             _cursor = motion.Position;
             if (_draggedPoint >= 0)
                 _points[_draggedPoint] = SnapToGrid(ToSketch(motion.Position));
+            else if (_shapeDragging)
+                UpdateDragShape(motion.Position);
             QueueRedraw();
         }
         else if (@event is InputEventKey key && key.Pressed && !key.Echo)
@@ -93,6 +130,29 @@ public partial class SketchCanvas : Control
                 _points.RemoveAt(_points.Count - 1);
                 QueueRedraw();
                 AcceptEvent();
+            }
+        }
+    }
+
+    private void UpdateDragShape(Vector2 screenPosition)
+    {
+        var end = SnapToGrid(ToSketch(screenPosition));
+        _points.Clear();
+        if (_tool == SketchTool.Rectangle)
+        {
+            var min = new Vector2(Math.Min(_dragOrigin.X, end.X), Math.Min(_dragOrigin.Y, end.Y));
+            var max = new Vector2(Math.Max(_dragOrigin.X, end.X), Math.Max(_dragOrigin.Y, end.Y));
+            _points.AddRange([min, new Vector2(max.X, min.Y), max, new Vector2(min.X, max.Y)]);
+        }
+        else if (_tool == SketchTool.Circle)
+        {
+            var radius = _dragOrigin.DistanceTo(end);
+            if (radius < 0.05f) return;
+            const int segments = 48;
+            for (var i = 0; i < segments; i++)
+            {
+                var angle = Mathf.Tau * i / segments;
+                _points.Add(SnapToGrid(_dragOrigin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius));
             }
         }
     }
@@ -127,23 +187,29 @@ public partial class SketchCanvas : Control
         {
             var point = ToCanvas(_points[i]);
             if (i > 0) DrawLine(ToCanvas(_points[i - 1]), point, new Color(0.35f, 0.82f, 1f), 2.5f);
-            DrawCircle(point, 5f, new Color(1f, 0.72f, 0.25f));
-            DrawString(ThemeDB.FallbackFont, point + new Vector2(8, -8), (i + 1).ToString(), HorizontalAlignment.Left, -1, 14, Colors.White);
+            DrawCircle(point, 4f, new Color(1f, 0.72f, 0.25f));
         }
 
         if (_points.Count >= 3)
-            DrawLine(ToCanvas(_points[^1]), ToCanvas(_points[0]), new Color(0.35f, 0.82f, 1f, 0.8f), 2f);
-        if (_points.Count > 0)
+            DrawLine(ToCanvas(_points[^1]), ToCanvas(_points[0]), new Color(0.35f, 0.82f, 1f, 0.8f), 1.5f);
+        if (_tool == SketchTool.Pen && _points.Count > 0)
             DrawLine(ToCanvas(_points[^1]), _cursor, new Color(0.35f, 0.82f, 1f, 0.65f), 1.5f);
 
+        var toolName = _tool switch
+        {
+            SketchTool.Pen => "STYLO",
+            SketchTool.Rectangle => "RECTANGLE",
+            SketchTool.Circle => "CERCLE",
+            _ => "SÉLECTION / DÉPLACEMENT"
+        };
         DrawString(ThemeDB.FallbackFont, new Vector2(18, 30),
-            "ESQUISSE 2D  |  Clic gauche : ajouter un point  |  Clic droit / Retour arrière : retirer",
+            $"ESQUISSE 2D  |  Outil : {toolName}  |  Grille : 0,1 m",
             HorizontalAlignment.Left, -1, 16, Colors.White);
         DrawString(ThemeDB.FallbackFont, new Vector2(18, 54),
-            "Entrée : créer le volume  |  Échap : annuler  |  Origine au centre  |  Repère : 1 m / pas : 0,1 m",
+            "Stylo : clics successifs  |  Rectangle/Cercle : cliquer-glisser  |  Sélection : déplacer un sommet",
             HorizontalAlignment.Left, -1, 14, new Color(0.82f, 0.87f, 0.94f));
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
-            $"Points : {_points.Count}  |  Coordonnées en mètres",
+            $"Sommets : {_points.Count}  |  Entrée : extruder  |  Échap : annuler  |  Clic droit : retirer",
             HorizontalAlignment.Left, -1, 14, Colors.White);
     }
 
