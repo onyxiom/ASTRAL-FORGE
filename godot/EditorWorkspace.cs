@@ -1,5 +1,6 @@
 using Godot;
 using System.Text.Json;
+using System.IO;
 using AstralForge.Commands;
 using AstralForge.Domain;
 
@@ -9,6 +10,7 @@ public partial class EditorWorkspace : Control
 {
     private readonly ProjectDocument _document;
     private readonly CommandHistory _history = new();
+    private string _currentFilePath = string.Empty;
     private SubViewport _viewport = null!;
     private Node3D _modelRoot = null!;
     private Camera3D _camera = null!;
@@ -44,6 +46,9 @@ public partial class EditorWorkspace : Control
         var toolbar = new HBoxContainer { CustomMinimumSize = new Vector2(0, 46) };
         toolbar.AddThemeConstantOverride("separation", 8);
         root.AddChild(toolbar);
+        AddToolButton(toolbar, "Nouveau", NewProject);
+        AddToolButton(toolbar, "Ouvrir", ShowOpenDialog);
+        AddToolButton(toolbar, "Enregistrer", SaveProject);
         AddToolButton(toolbar, "Ajouter une pièce", AddPrimitiveBox);
         AddToolButton(toolbar, "Annuler", () => { _history.Undo(); RefreshAfterHistory(); });
         AddToolButton(toolbar, "Rétablir", () => { _history.Redo(); RefreshAfterHistory(); });
@@ -95,6 +100,107 @@ public partial class EditorWorkspace : Control
         BuildEmptyInspector();
     }
 
+    private void NewProject()
+    {
+        _document.Name = "Nouveau vaisseau";
+        _document.Parts.Clear();
+        _document.ModifiedUtc = DateTime.UtcNow;
+        _currentFilePath = string.Empty;
+        foreach (var child in _modelRoot.GetChildren())
+        {
+            _modelRoot.RemoveChild(child);
+            child.QueueFree();
+        }
+        Select(null);
+        AddPrimitiveBox();
+    }
+
+    private void SaveProject()
+    {
+        if (string.IsNullOrWhiteSpace(_currentFilePath))
+        {
+            ShowSaveDialog();
+            return;
+        }
+        SaveToPath(_currentFilePath);
+    }
+
+    private void ShowSaveDialog()
+    {
+        var dialog = new FileDialog
+        {
+            Title = "Enregistrer le projet ASTRAL FORGE",
+            FileMode = FileDialog.FileModeEnum.SaveFile,
+            Access = FileDialog.AccessEnum.Filesystem,
+            CurrentFileName = "MonVaisseau.astral.json"
+        };
+        dialog.AddFilter("*.astral.json", "Projet ASTRAL FORGE");
+        dialog.FileSelected += SaveToPath;
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(850, 560));
+    }
+
+    private void ShowOpenDialog()
+    {
+        var dialog = new FileDialog
+        {
+            Title = "Ouvrir un projet ASTRAL FORGE",
+            FileMode = FileDialog.FileModeEnum.OpenFile,
+            Access = FileDialog.AccessEnum.Filesystem
+        };
+        dialog.AddFilter("*.astral.json", "Projet ASTRAL FORGE");
+        dialog.FileSelected += LoadFromPath;
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(850, 560));
+    }
+
+    private void SaveToPath(string path)
+    {
+        try
+        {
+            _document.ModifiedUtc = DateTime.UtcNow;
+            var json = JsonSerializer.Serialize(_document, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(path, json);
+            _currentFilePath = path;
+            _selectionLabel.Text = "Projet enregistré : " + Path.GetFileName(path);
+        }
+        catch (Exception exception)
+        {
+            ShowMessage("Impossible d’enregistrer le projet", exception.Message);
+        }
+    }
+
+    private void LoadFromPath(string path)
+    {
+        try
+        {
+            var loaded = JsonSerializer.Deserialize<ProjectDocument>(File.ReadAllText(path));
+            if (loaded is null || loaded.SchemaVersion != 1)
+            {
+                ShowMessage("Projet incompatible", "Ce fichier n’est pas un projet ASTRAL FORGE pris en charge.");
+                return;
+            }
+            _document.Name = loaded.Name;
+            _document.CreatedUtc = loaded.CreatedUtc;
+            _document.ModifiedUtc = loaded.ModifiedUtc;
+            _document.Parts = loaded.Parts ?? [];
+            _currentFilePath = path;
+            RestoreDocument(JsonSerializer.Serialize(_document));
+            _selectionLabel.Text = "Projet ouvert : " + Path.GetFileName(path);
+        }
+        catch (Exception exception)
+        {
+            ShowMessage("Impossible d’ouvrir le projet", exception.Message);
+        }
+    }
+
+    private void ShowMessage(string title, string message)
+    {
+        var dialog = new AcceptDialog { Title = title, DialogText = message };
+        AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(520, 220));
+    }
+
     private void ShowHelp()
     {
         var dialog = new AcceptDialog
@@ -111,6 +217,10 @@ public partial class EditorWorkspace : Control
                 "• Faites glisser une flèche colorée pour déplacer la pièce sur cet axe.\\n" +
                 "• Rouge = X, vert = Y, bleu = Z.\\n" +
                 "• Accrochage 0,5 : arrondit les déplacements par pas de 0,5. Désactivez-le pour un déplacement libre.\\n\\n" +
+                "FICHIERS\\n" +
+                "• Nouveau : démarrer un modèle vide.\\n" +
+                "• Ouvrir : charger un fichier .astral.json (Ctrl+O).\\n" +
+                "• Enregistrer : sauvegarder votre vaisseau (Ctrl+S).\\n\\n" +
                 "CRÉER ET MODIFIER\\n" +
                 "• Bibliothèque à gauche : cliquez sur Bloc, Cylindre, Sphère ou Cône pour ajouter une pièce.\\n" +
                 "• Inspecteur à droite : modifiez position, rotation, échelle et dimensions.\\n" +
@@ -145,7 +255,11 @@ public partial class EditorWorkspace : Control
         var focusOwner = GetViewport().GuiGetFocusOwner();
         if (focusOwner is LineEdit or TextEdit or SpinBox) return;
 
-        if (key.CtrlPressed && key.Keycode == Key.D)
+        if (key.CtrlPressed && key.Keycode == Key.S)
+            SaveProject();
+        else if (key.CtrlPressed && key.Keycode == Key.O)
+            ShowOpenDialog();
+        else if (key.CtrlPressed && key.Keycode == Key.D)
             DuplicateSelected();
         else if (key.CtrlPressed && key.Keycode == Key.Z)
         {
