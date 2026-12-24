@@ -107,7 +107,12 @@ public partial class EditorWorkspace : Control
         AddToolButton(sketchTools, "Sélection", () => ActivateSketchTool(SketchCanvas.SketchTool.Select));
         AddToolButton(sketchTools, "Stylo", () => ActivateSketchTool(SketchCanvas.SketchTool.Pen));
         AddToolButton(sketchTools, "Ligne", () => ActivateSketchTool(SketchCanvas.SketchTool.Line));
-        sketchTools.AddChild(new Label { Text = "Longueur segment (m)", VerticalAlignment = VerticalAlignment.Center });
+
+        var sketchDimensions = new HBoxContainer { CustomMinimumSize = new Vector2(0, 34) };
+        sketchDimensions.AddThemeConstantOverride("separation", 8);
+        root.AddChild(sketchDimensions);
+        sketchDimensions.AddChild(new Label { Text = "DIMENSIONS DE TRACÉ", VerticalAlignment = VerticalAlignment.Center });
+        sketchDimensions.AddChild(new Label { Text = "Longueur segment (m)", VerticalAlignment = VerticalAlignment.Center });
         var segmentLength = new SpinBox
         {
             MinValue = 0,
@@ -118,25 +123,25 @@ public partial class EditorWorkspace : Control
             TooltipText = "0 = longueur libre ; une valeur positive impose la longueur du prochain segment."
         };
         segmentLength.ValueChanged += value => _sketchCanvas?.SetSegmentLength((float)value);
-        sketchTools.AddChild(segmentLength);
+        sketchDimensions.AddChild(segmentLength);
 
-        sketchTools.AddChild(new Label { Text = "Largeur (m)", VerticalAlignment = VerticalAlignment.Center });
+        sketchDimensions.AddChild(new Label { Text = "Largeur (m)", VerticalAlignment = VerticalAlignment.Center });
         var shapeWidth = new SpinBox
         {
             MinValue = 0, MaxValue = 100000, Step = 0.1, Value = 0,
             CustomMinimumSize = new Vector2(82, 0),
             TooltipText = "Largeur exacte du rectangle ou de l’ellipse ; 0 = libre."
         };
-        sketchTools.AddChild(shapeWidth);
-        sketchTools.AddChild(new Label { Text = "Hauteur (m)", VerticalAlignment = VerticalAlignment.Center });
+        sketchDimensions.AddChild(shapeWidth);
+        sketchDimensions.AddChild(new Label { Text = "Hauteur (m)", VerticalAlignment = VerticalAlignment.Center });
         var shapeHeight = new SpinBox
         {
             MinValue = 0, MaxValue = 100000, Step = 0.1, Value = 0,
             CustomMinimumSize = new Vector2(82, 0),
             TooltipText = "Hauteur exacte du rectangle ou de l’ellipse ; 0 = libre."
         };
-        sketchTools.AddChild(shapeHeight);
-        sketchTools.AddChild(new Label { Text = "Rayon (m)", VerticalAlignment = VerticalAlignment.Center });
+        sketchDimensions.AddChild(shapeHeight);
+        sketchDimensions.AddChild(new Label { Text = "Rayon (m)", VerticalAlignment = VerticalAlignment.Center });
         var shapeRadius = new SpinBox
         {
             MinValue = 0, MaxValue = 100000, Step = 0.1, Value = 0,
@@ -150,7 +155,7 @@ public partial class EditorWorkspace : Control
         shapeWidth.ValueChanged += _ => UpdateShapeDimensions();
         shapeHeight.ValueChanged += _ => UpdateShapeDimensions();
         shapeRadius.ValueChanged += _ => UpdateShapeDimensions();
-        sketchTools.AddChild(shapeRadius);
+        sketchDimensions.AddChild(shapeRadius);
 
         AddToolButton(sketchTools, "Rectangle", () => ActivateSketchTool(SketchCanvas.SketchTool.Rectangle));
         AddToolButton(sketchTools, "Cercle", () => ActivateSketchTool(SketchCanvas.SketchTool.Circle));
