@@ -22,6 +22,8 @@ public partial class EditorWorkspace : Control
     private VBoxContainer _inspector = null!;
     private ItemList _partList = null!;
     private SketchCanvas _sketchCanvas = null!;
+    private Guid? _editingSketchId;
+    private Guid? _editingProfileId;
     private Node3D? _selected;
     private Node3D? _gizmoRoot;
     private float _yaw = 0.65f, _pitch = -0.42f, _distance = 13f;
@@ -330,6 +332,7 @@ public partial class EditorWorkspace : Control
                 "• Structure à gauche : sélectionnez directement une pièce de la liste.\\n" +
                 "• Inspecteur à droite : renommez les pièces et modifiez position, rotation, échelle et dimensions.\\n" +
                 "• Dessiner une esquisse 2D : cliquez dans la vue pour placer les points du contour.\\n" +
+                "• Modifier l’esquisse : sélectionnez une extrusion, puis utilisez le bouton dans l’inspecteur. Faites glisser les sommets pour les déplacer.\\n" +
                 "• Clic droit ou Retour arrière : retirer le dernier point ; Entrée : fermer et extruder ; Échap : annuler.\\n" +
                 "• Pour une extrusion : modifiez sa longueur ou inversez son sens dans la section Fonction.\\n" +
                 "• Dupliquer : crée une copie de la pièce sélectionnée.\\n" +
@@ -454,14 +457,27 @@ public partial class EditorWorkspace : Control
     {
         if (_sketchCanvas.Visible) return;
         Select(null);
+        _editingSketchId = null;
+        _editingProfileId = null;
         _sketchCanvas.Begin();
         _selectionLabel.Text = "Esquisse active — dessinez un contour fermé";
+    }
+
+    private void StartSketchEdit(Sketch2D sketch, SketchProfile profile)
+    {
+        if (_sketchCanvas.Visible) return;
+        _editingSketchId = sketch.Id;
+        _editingProfileId = profile.Id;
+        _sketchCanvas.Begin(profile.Points.Select(point => new Vector2((float)point.X, (float)point.Y)));
+        _selectionLabel.Text = "Modification d’esquisse — déplace les sommets, ajoute ou retire des points";
     }
 
     private void CancelSketchMode()
     {
         if (_sketchCanvas is null || !_sketchCanvas.Visible) return;
         _sketchCanvas.End();
+        _editingSketchId = null;
+        _editingProfileId = null;
         _selectionLabel.Text = "Esquisse annulée";
     }
 
@@ -475,6 +491,46 @@ public partial class EditorWorkspace : Control
         }
 
         var points = _sketchCanvas.Points.Select(point => new Vector2Data(point.X, point.Y)).ToList();
+
+        if (_editingSketchId is Guid editingSketchId && _editingProfileId is Guid editingProfileId)
+        {
+            var existingSketch = _document.Sketches.FirstOrDefault(item => item.Id == editingSketchId);
+            var existingProfile = existingSketch?.Profiles.FirstOrDefault(item => item.Id == editingProfileId);
+            if (existingSketch is null || existingProfile is null)
+            {
+                ShowMessage("Esquisse introuvable", "Cette esquisse n’existe plus dans le projet.");
+                CancelSketchMode();
+                return;
+            }
+
+            try
+            {
+                var candidate = JsonSerializer.Deserialize<ProjectDocument>(SerializeDocument())
+                    ?? throw new InvalidDataException("Impossible de préparer le projet.");
+                var candidateProfile = candidate.Sketches.First(item => item.Id == editingSketchId)
+                    .Profiles.First(item => item.Id == editingProfileId);
+                candidateProfile.Points = points;
+                ProjectDocumentValidator.Validate(candidate);
+                var feature = candidate.Extrusions.First(item => item.SketchId == editingSketchId);
+                _ = SketchExtrusionMeshBuilder.Build(candidate.Sketches.First(item => item.Id == editingSketchId), candidateProfile, feature);
+
+                _sketchCanvas.End();
+                _editingSketchId = null;
+                _editingProfileId = null;
+                RecordInspectorEdit(() =>
+                {
+                    existingProfile.Points = points;
+                    RebuildSelectedGeometry();
+                }, "Modifier une esquisse");
+                _selectionLabel.Text = "Esquisse modifiée";
+            }
+            catch (Exception exception)
+            {
+                ShowMessage("Esquisse non valide", exception.Message);
+            }
+            return;
+        }
+
         var sketch = new Sketch2D
         {
             Name = "Esquisse personnalisée",
@@ -919,7 +975,15 @@ public partial class EditorWorkspace : Control
                     }, "Inverser l’extrusion");
                 };
                 _inspector.AddChild(reverse);
-                _inspector.AddChild(new Label { Text = "Profil : " + (_document.Sketches.FirstOrDefault(item => item.Id == feature.SketchId)?.Profiles.FirstOrDefault()?.Name ?? "Introuvable") });
+                var featureSketch = _document.Sketches.FirstOrDefault(item => item.Id == feature.SketchId);
+                var featureProfile = featureSketch?.Profiles.FirstOrDefault();
+                _inspector.AddChild(new Label { Text = "Profil : " + (featureProfile?.Name ?? "Introuvable") });
+                if (featureSketch is not null && featureProfile is not null)
+                {
+                    var editSketchButton = new Button { Text = "Modifier l’esquisse" };
+                    editSketchButton.Pressed += () => StartSketchEdit(featureSketch, featureProfile);
+                    _inspector.AddChild(editSketchButton);
+                }
             }
         }
 
