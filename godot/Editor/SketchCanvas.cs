@@ -8,7 +8,7 @@ namespace AstralForge.Editor;
 /// </summary>
 public partial class SketchCanvas : Control
 {
-    public enum SketchTool { Pen, Rectangle, Circle, Select }
+    public enum SketchTool { Pen, Rectangle, Circle, Ellipse, Select }
 
     private const float PixelsPerMetre = 70f;
     private readonly List<Vector2> _points = [];
@@ -78,7 +78,7 @@ public partial class SketchCanvas : Control
                         _draggedPoint = _points.Count - 1;
                     }
                 }
-                else if (_tool is SketchTool.Rectangle or SketchTool.Circle)
+                else if (_tool is SketchTool.Rectangle or SketchTool.Circle or SketchTool.Ellipse)
                 {
                     _dragOrigin = SnapToGrid(ToSketch(mouse.Position));
                     _shapeDragging = true;
@@ -149,15 +149,19 @@ public partial class SketchCanvas : Control
             var max = new Vector2(Math.Max(_dragOrigin.X, end.X), Math.Max(_dragOrigin.Y, end.Y));
             _points.AddRange([min, new Vector2(max.X, min.Y), max, new Vector2(min.X, max.Y)]);
         }
-        else if (_tool == SketchTool.Circle)
+        else if (_tool is SketchTool.Circle or SketchTool.Ellipse)
         {
-            var radius = _dragOrigin.DistanceTo(end);
-            if (radius < 0.05f) return;
-            const int segments = 48;
+            var delta = end - _dragOrigin;
+            var radiusX = _tool == SketchTool.Circle ? delta.Length() : Mathf.Abs(delta.X);
+            var radiusY = _tool == SketchTool.Circle ? radiusX : Mathf.Abs(delta.Y);
+            if (radiusX < 0.05f || radiusY < 0.05f) return;
+            var center = _tool == SketchTool.Circle ? _dragOrigin : (_dragOrigin + end) * 0.5f;
+            const int segments = 64;
             for (var i = 0; i < segments; i++)
             {
                 var angle = Mathf.Tau * i / segments;
-                _points.Add(SnapToGrid(_dragOrigin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius));
+                var point = center + new Vector2(Mathf.Cos(angle) * radiusX, Mathf.Sin(angle) * radiusY);
+                _points.Add(SnapToGrid(point));
             }
         }
     }
@@ -205,13 +209,14 @@ public partial class SketchCanvas : Control
             SketchTool.Pen => "STYLO",
             SketchTool.Rectangle => "RECTANGLE",
             SketchTool.Circle => "CERCLE",
+            SketchTool.Ellipse => "ELLIPSE",
             _ => "SÉLECTION / DÉPLACEMENT"
         };
         DrawString(ThemeDB.FallbackFont, new Vector2(18, 30),
             $"ESQUISSE 2D  |  Outil : {toolName}  |  Grille : 0,1 m",
             HorizontalAlignment.Left, -1, 16, Colors.White);
         DrawString(ThemeDB.FallbackFont, new Vector2(18, 54),
-            "Stylo : clics successifs  |  Rectangle/Cercle : cliquer-glisser  |  Sélection : déplacer un sommet",
+            "Stylo : clics successifs  |  Rectangle/Cercle/Ellipse : cliquer-glisser  |  Sélection : déplacer un sommet",
             HorizontalAlignment.Left, -1, 14, new Color(0.82f, 0.87f, 0.94f));
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
             $"Sommets : {_points.Count}  |  Entrée : extruder  |  Échap : annuler  |  Clic droit : retirer",
