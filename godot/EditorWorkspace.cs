@@ -133,7 +133,7 @@ public partial class EditorWorkspace : Control
             Title = "Enregistrer le projet ASTRAL FORGE",
             FileMode = FileDialog.FileModeEnum.SaveFile,
             Access = FileDialog.AccessEnum.Filesystem,
-            CurrentFileName = "MonVaisseau.astral.json"
+            CurrentFile = "MonVaisseau.astral.json"
         };
         dialog.AddFilter("*.astral.json", "Projet ASTRAL FORGE");
         dialog.FileSelected += SaveToPath;
