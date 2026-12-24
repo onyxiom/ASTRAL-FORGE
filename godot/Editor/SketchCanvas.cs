@@ -19,11 +19,19 @@ public partial class SketchCanvas : Control
     private bool _shapeDragging;
     private bool _lineDragging;
     private SketchTool _tool = SketchTool.Pen;
+    private float _segmentLength;
 
     public event Action? FinishRequested;
     public event Action? CancelRequested;
     public IReadOnlyList<Vector2> Points => _points;
     public SketchTool ActiveTool => _tool;
+    public float SegmentLength => _segmentLength;
+
+    public void SetSegmentLength(float metres)
+    {
+        _segmentLength = Mathf.Max(0f, metres);
+        QueueRedraw();
+    }
 
     public SketchCanvas()
     {
@@ -111,7 +119,7 @@ public partial class SketchCanvas : Control
                 }
                 if (_lineDragging)
                 {
-                    var end = ConstrainFrom(_dragOrigin, SnapToGrid(ToSketch(mouse.Position)), Input.IsKeyPressed(Key.Shift));
+                    var end = GetSegmentEndpoint(_dragOrigin, mouse.Position, Input.IsKeyPressed(Key.Shift));
                     if (_dragOrigin.DistanceTo(end) >= 0.05f)
                     {
                         if (_points.Count == 0) _points.Add(_dragOrigin);
@@ -163,9 +171,23 @@ public partial class SketchCanvas : Control
     private Vector2 SketchPoint(Vector2 screenPosition, bool constrainAxis)
     {
         var point = SnapToGrid(ToSketch(screenPosition));
-        return constrainAxis && _points.Count > 0
-            ? ConstrainFrom(_points[^1], point, true)
+        return _points.Count > 0
+            ? ApplySegmentLength(_points[^1], ConstrainFrom(_points[^1], point, constrainAxis))
             : point;
+    }
+
+    private Vector2 GetSegmentEndpoint(Vector2 origin, Vector2 screenPosition, bool constrainAxis)
+    {
+        var point = SnapToGrid(ToSketch(screenPosition));
+        return ApplySegmentLength(origin, ConstrainFrom(origin, point, constrainAxis));
+    }
+
+    private Vector2 ApplySegmentLength(Vector2 origin, Vector2 point)
+    {
+        if (_segmentLength <= 0f) return point;
+        var direction = point - origin;
+        if (direction.LengthSquared() < 0.0001f) return point;
+        return origin + direction.Normalized() * _segmentLength;
     }
 
     private static Vector2 ConstrainFrom(Vector2 origin, Vector2 point, bool constrainAxis)
@@ -248,7 +270,7 @@ public partial class SketchCanvas : Control
         }
         if (_tool == SketchTool.Line && _lineDragging)
         {
-            var preview = SketchPoint(_cursor, Input.IsKeyPressed(Key.Shift));
+            var preview = GetSegmentEndpoint(_dragOrigin, _cursor, Input.IsKeyPressed(Key.Shift));
             DrawLine(ToCanvas(_dragOrigin), ToCanvas(preview), new Color(1f, 0.78f, 0.28f, 0.9f), 2f);
             DrawMeasurement(_dragOrigin, preview, new Color(1f, 0.84f, 0.48f));
         }
