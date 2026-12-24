@@ -78,7 +78,7 @@ public partial class SketchCanvas : Control
                     _draggedPoint = FindPointNear(mouse.Position);
                     if (_draggedPoint < 0)
                     {
-                        _points.Add(SnapToGrid(ToSketch(mouse.Position)));
+                        _points.Add(SketchPoint(mouse.Position, mouse.ShiftPressed));
                         _draggedPoint = _points.Count - 1;
                     }
                 }
@@ -132,7 +132,7 @@ public partial class SketchCanvas : Control
         {
             _cursor = motion.Position;
             if (_draggedPoint >= 0)
-                _points[_draggedPoint] = SnapToGrid(ToSketch(motion.Position));
+                _points[_draggedPoint] = SketchPoint(motion.Position, motion.ShiftPressed);
             else if (_shapeDragging)
                 UpdateDragShape(motion.Position);
             QueueRedraw();
@@ -156,6 +156,17 @@ public partial class SketchCanvas : Control
                 AcceptEvent();
             }
         }
+    }
+
+    private Vector2 SketchPoint(Vector2 screenPosition, bool constrainAxis)
+    {
+        var point = SnapToGrid(ToSketch(screenPosition));
+        if (!constrainAxis || _points.Count == 0) return point;
+        var origin = _points[^1];
+        var delta = point - origin;
+        return Mathf.Abs(delta.X) >= Mathf.Abs(delta.Y)
+            ? new Vector2(point.X, origin.Y)
+            : new Vector2(origin.X, point.Y);
     }
 
     private void UpdateDragShape(Vector2 screenPosition)
@@ -239,7 +250,7 @@ public partial class SketchCanvas : Control
             $"ESQUISSE 2D  |  Outil : {toolName}  |  Grille : 0,1 m",
             HorizontalAlignment.Left, -1, 16, Colors.White);
         DrawString(ThemeDB.FallbackFont, new Vector2(18, 54),
-            "Ligne : cliquer-glisser pour chaque segment  |  Stylo : clics successifs  |  Formes : cliquer-glisser",
+            "Ligne : cliquer-glisser  |  Stylo : clics successifs  |  Maj : segment horizontal/vertical  |  Formes : glisser",
             HorizontalAlignment.Left, -1, 14, new Color(0.82f, 0.87f, 0.94f));
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
             $"Sommets : {_points.Count}  |  Entrée : extruder  |  Échap : annuler  |  Clic droit : retirer",
