@@ -1,54 +1,48 @@
 # ASTRAL FORGE — Godot 4.8 / C#
 
-Application de conception 3D de vaisseaux spatiaux, en cours de développement.
+ASTRAL FORGE is the standalone 3D spacecraft design application. The future ASTRAL GAME will be a separate project that imports ships exported by this application.
 
-## Prérequis
+## Prerequisites
 
-- Godot **4.8 .NET** (édition C#, pas l'édition standard).
-- SDK **.NET 10**.
+- Godot 4.8 .NET (C# edition, not the standard edition).
+- .NET 10 SDK.
 
-## Ouvrir le projet
+## Open the project
 
-1. Extraire l'archive.
-2. Lancer Godot 4.8 .NET.
-3. Importer le fichier `project.godot` de ce dossier.
-4. Laisser Godot restaurer et compiler le projet C#.
-5. Lancer la scène principale avec F6 ou le bouton ▶.
+1. Extract the archive.
+2. Launch Godot 4.8 .NET.
+3. Import the project.godot file from this folder.
+4. Let Godot restore and compile the C# project.
+5. Run the main scene.
 
-## Gestion des fichiers
+## Project files
 
-- **Nouveau** : créer une scène de départ.
-- **Ouvrir** : charger un fichier de projet `.astral.json`.
-- **Enregistrer** : sauvegarder le projet dans le fichier courant ; au premier enregistrement, choisir un emplacement.
-- Raccourcis : Ctrl+O pour ouvrir et Ctrl+S pour enregistrer.
+- Native editable projects currently use the versioned .astral.json document.
+- The exchange exporter writes a separate .astralship.json file.
+- The native project remains the source of truth; exporting never overwrites it.
+- Exchange format v1 stores units, coordinate convention, stable part IDs, transforms and current parametric primitive definitions.
+- The exporter is an initial contract implementation. It does not yet include tessellated meshes, STEP solids, assembly constraints, textures or game-ready collision/LOD data.
 
-Note : les modifications de géométrie et de transformation sont sauvegardées dans le document. La confirmation avant de quitter avec des modifications non enregistrées et l'historique des modifications après rechargement restent à développer.
+## Editor guide
 
-## Guide intégré
+In the editor, click Aide / Touches or press F1.
 
-Dans l'éditeur, cliquer sur **Aide / Touches** dans la barre du haut ou appuyer sur **F1**.
+- Left click: select a part.
+- Right mouse drag: orbit the camera.
+- Mouse wheel: zoom.
+- Drag a gizmo arrow: move the part along that axis.
+- Library on the left: add a primitive.
+- Inspector on the right: edit transforms and dimensions.
+- Toolbar: duplicate, delete, undo, redo and reset the view.
 
-Résumé des commandes :
-- Clic gauche : sélectionner une pièce.
-- Clic droit maintenu + déplacement : orbiter autour du modèle.
-- Molette : zoom.
-- Glisser une flèche du gizmo : déplacer la pièce sur l'axe correspondant.
-- Rouge = X, vert = Y, bleu = Z.
-- Accrochage 0,5 : déplacement par pas de 0,5.
-- Bibliothèque à gauche : ajouter une primitive.
-- Inspecteur à droite : modifier position, rotation, échelle et dimensions.
-- Les boutons de la barre d'outils servent à dupliquer, supprimer, annuler, rétablir et réinitialiser la vue.
+## Current development status
 
-Raccourcis : F1 ouvre le guide, Ctrl+D duplique, Ctrl+Z annule, Ctrl+Y rétablit, Suppr supprime la sélection et Début/Home réinitialise la caméra. Les raccourcis d'édition sont ignorés pendant la saisie dans un champ de texte de l'inspecteur.
+The current viewport is an early modeling prototype with primitives, selection, a translation gizmo, editable dimensions, duplication, deletion, a part list and basic undo/redo. It is not yet a full CAD system. A true parametric CAD kernel, sketch/feature workflow, robust booleans, assembly constraints and precise neutral CAD export remain future work.
 
-## État actuel
+## Build
 
-Cette version comprend un menu de démarrage et un éditeur 3D élémentaire : primitives, sélection, gizmo de déplacement, dimensions paramétriques, duplication, suppression et historique basique. Ce n'est pas encore un logiciel de CAO complet ni un simulateur spatial finalisé.
-
-## Compiler
-
-Depuis ce dossier :
+From this directory:
 
 ```powershell
-dotnet build .\\AstralForge.csproj --configuration Release
+dotnet build .\AstralForge.csproj --configuration Release
 ```

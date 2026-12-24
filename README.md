@@ -1,48 +1,40 @@
 # ASTRAL FORGE
 
-An installable, offline-capable spacecraft design application (PWA), built with Three.js and TypeScript.
+**ASTRAL FORGE is a standalone 3D spacecraft design application.** Its purpose is to let users design detailed ships and export them for use in a future, separate product: **ASTRAL GAME**.
 
-## Prototype features
+The active application is being rebuilt with Godot 4.8 and C#. The previous Three.js/Vite application remains in the repository as a legacy prototype/reference; it is not the long-term CAD foundation.
 
-- Three.js shipyard with orbit camera, grid, snapping, selection and placement.
-- Parametric parts: pressure hulls, nine-station custom hulls, blocks, wedges, nose cones, wings, cylinders, spheres, cones, tori, pipes, domes, solar panels, radiators, landing gear, cargo modules, antennas, rooms and corridors.
-- Per-part position, dimensions and rotation editing.
-- Undo/redo and JSON import/export.
-- First-person interior preview inside a room module (currently a basic room-bound walk mode).
-- Experimental flight model: Newtonian gravity, midpoint integration, atmospheric drag, finite propellant, attitude controls and orbital-element estimates.
-- Experimental ship systems: electrical generation/storage, heat balance and simplified cabin oxygen/pressure estimates.
+## Product split
 
-## Install as an application
+- **ASTRAL FORGE:** native editable design projects, parametric geometry, assemblies, materials, modeling tools and export.
+- **ASTRAL GAME (future separate project):** imports exported ships and provides runtime simulation, flight, world, navigation and gameplay.
 
-Open the deployed HTTPS site in a supported browser and use its Install app command (or the browser's install option). The service worker caches the application shell and same-origin assets after they are visited, enabling offline use. GitHub Pages remains the hosting target; this is an installable Progressive Web App, not yet a native Windows executable.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the technical boundaries and exchange contract.
 
-## Run locally
+## Current implementation
 
-Requires Node.js 20 or newer.
+The Godot prototype currently provides a 3D viewport, primitive parts, selection, transform editing, editable dimensions, duplication, deletion, a parts list and basic undo/redo.
 
-```bash
-npm install
-npm run dev
+An initial versioned ship exchange contract is being established. At this stage it exports parametric primitive descriptions and transforms; it does **not** yet produce complete CAD solids or game-ready meshes.
+
+## Open the Godot project
+
+Requires Godot 4.8 .NET and the .NET 10 SDK.
+
+1. Download the repository archive.
+2. Extract it.
+3. Open Godot 4.8 .NET.
+4. Import godot/project.godot.
+5. Build and run the project.
+
+## Build from a terminal
+
+```powershell
+dotnet build godot/AstralForge.csproj --configuration Release
 ```
 
-## Controls
+## Important limitations
 
-- Left click: select a part or place the currently selected catalogue part on the work plane.
-- Right mouse drag: orbit camera.
-- Mouse wheel: zoom.
-- WASD: move in the interior preview.
-- Arrow keys: pitch/yaw during flight; Q/E: roll.
-- Throttle slider: set engine power.
-- Delete: remove selected part.
-- Ctrl/Cmd + Z: undo; Ctrl/Cmd + Shift + Z: redo.
-- Export JSON / Import: save and restore ship layouts.
+ASTRAL FORGE is an early modeling prototype, not yet a complete CAD application or a validated spacecraft engineering tool. The current geometry system is primitive/mesh-based. A dedicated geometry kernel, feature history, sketches, robust boolean operations, assembly constraints and STEP export still need to be implemented.
 
-## Engineering caveats
-
-This remains an experimental construction prototype, not a validated spacecraft design or flight simulator. The flight model treats the ship as a point mass with a simplified thrust direction and drag area; it does not yet solve full rigid-body inertia, multi-engine gimbaling, structural loads, staging or detailed aerodynamics. Interior navigation is limited to a single room volume and does not yet implement connected rooms, doors, collision meshes or life-support zoning. Electrical, thermal and cabin systems are estimates rather than validated engineering models.
-
-## Technology
-
-- Vite + TypeScript
-- Three.js / WebGL
-- Web App Manifest + Service Worker (PWA)
+No spacecraft design produced by the prototype should be treated as certified for real-world construction or operation.
