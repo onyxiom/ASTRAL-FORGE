@@ -21,7 +21,7 @@ ASTRAL FORGE is the standalone 3D spacecraft design application. The future ASTR
 - The exchange exporter writes a separate .astralship.json file.
 - The native project remains the source of truth; exporting never overwrites it.
 - Exchange format v1 stores units, coordinate convention, stable part IDs, transforms and current parametric primitive definitions.
-- Native projects now also store 2D sketch planes, closed polygon profiles and parametric extrusion definitions. These are design records only: the editor does not yet create or evaluate them.
+- Native projects store 2D sketch planes, closed polygon profiles and parametric extrusion definitions. The toolbar command **Extrusion rectangle** creates a sample rectangular sketch and a visible triangle-mesh extrusion preview. The preview supports one simple polygon profile per feature; it is not an exact B-rep solid and is not yet exported to the game.
 - The geometry layer now defines a kernel adapter contract, disposable exact-shape handles and separate viewport tessellation data. There is not yet a concrete Open CASCADE adapter.
 - The exporter is an initial contract implementation. It does not yet include tessellated meshes, STEP solids, assembly constraints, textures or game-ready collision/LOD data.
 
@@ -39,7 +39,7 @@ In the editor, click Aide / Touches or press F1.
 
 ## Current development status
 
-The current viewport is an early modeling prototype with primitives, selection, a translation gizmo, editable dimensions, duplication, deletion, a part list and basic undo/redo. It is not yet a full CAD system. A concrete parametric CAD kernel, interactive sketch/feature tools, robust booleans, assembly constraints and precise neutral CAD export remain future work. The native sketch/profile/extrusion data model is an initial foundation, not a working CAD feature pipeline.
+The current viewport is an early modeling prototype with primitives, selection, a translation gizmo, editable dimensions, duplication, deletion, a part list and basic undo/redo. It is not yet a full CAD system. A concrete parametric CAD kernel, interactive freehand sketch editing, multiple profiles/holes, robust booleans, assembly constraints and precise neutral CAD export remain future work. The native sketch/profile/extrusion data model is an initial foundation, not a working CAD feature pipeline.
 
 ## Build
 
