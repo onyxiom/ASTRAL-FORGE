@@ -5,6 +5,7 @@ using AstralForge.Commands;
 using AstralForge.Domain;
 using AstralForge.Exchange;
 using AstralForge.Validation;
+using AstralForge.Geometry;
 
 namespace AstralForge.Editor;
 
@@ -81,6 +82,7 @@ public partial class EditorWorkspace : Control
         AddToolButton(toolbar, "Enregistrer", SaveProject);
         AddToolButton(toolbar, "Exporter pour le jeu", ShowExportDialog);
         AddToolButton(toolbar, "Ajouter une pièce", AddPrimitiveBox);
+        AddToolButton(toolbar, "Extrusion rectangle", AddSampleExtrusion);
         AddToolButton(toolbar, "Annuler", () => { _history.Undo(); RefreshAfterHistory(); });
         AddToolButton(toolbar, "Rétablir", () => { _history.Redo(); RefreshAfterHistory(); });
         AddToolButton(toolbar, "Dupliquer", DuplicateSelected);
@@ -151,6 +153,8 @@ public partial class EditorWorkspace : Control
     {
         _document.Name = "Nouveau vaisseau";
         _document.Parts.Clear();
+        _document.Sketches.Clear();
+        _document.Extrusions.Clear();
         _document.ModifiedUtc = DateTime.UtcNow;
         _currentFilePath = string.Empty;
         foreach (var child in _modelRoot.GetChildren())
@@ -265,6 +269,8 @@ public partial class EditorWorkspace : Control
             _document.CreatedUtc = loaded.CreatedUtc;
             _document.ModifiedUtc = loaded.ModifiedUtc;
             _document.Parts = loaded.Parts ?? [];
+            _document.Sketches = loaded.Sketches ?? [];
+            _document.Extrusions = loaded.Extrusions ?? [];
             _currentFilePath = path;
             _history.Clear();
             RestoreDocument(JsonSerializer.Serialize(_document));
@@ -427,6 +433,36 @@ public partial class EditorWorkspace : Control
 
     private void AddPrimitiveBox() => AddPrimitive("primitive.box", "Bloc");
 
+    private void AddSampleExtrusion() => ExecuteEdit(() =>
+    {
+        var sketch = new Sketch2D
+        {
+            Name = "Esquisse rectangle",
+            PlaneOrigin = new Vector3Data(-1.25, 0, -0.75),
+            Profiles =
+            [
+                new SketchProfile
+                {
+                    Name = "Profil rectangulaire",
+                    Points = [new Vector2Data(0, 0), new Vector2Data(2.5, 0), new Vector2Data(2.5, 1.5), new Vector2Data(0, 1.5)]
+                }
+            ]
+        };
+        var feature = new ExtrusionFeature { Name = "Extrusion 1", SketchId = sketch.Id, Distance = 1.8 };
+        var part = new PartInstance
+        {
+            DefinitionId = "feature.extrusion", FeatureId = feature.Id,
+            DisplayName = "Extrusion rectangulaire",
+            Position = new Vector3Data(0, 0, 0),
+            GeometrySize = new Vector3Data(2.5, 1.8, 1.5)
+        };
+        _document.Sketches.Add(sketch);
+        _document.Extrusions.Add(feature);
+        _document.Parts.Add(part);
+        var node = CreatePrimitiveNode(part);
+        _modelRoot.AddChild(node);
+        Select(node);
+    }, "Créer une extrusion");
     private void AddPrimitive(string definitionId, string label) => ExecuteEdit(() => AddPrimitiveCore(definitionId, label), "Ajouter une pièce");
 
     private void AddPrimitiveCore(string definitionId, string label)
@@ -450,7 +486,7 @@ public partial class EditorWorkspace : Control
         Select(body);
     }
 
-    private static StaticBody3D CreatePrimitiveNode(PartInstance part)
+    private StaticBody3D CreatePrimitiveNode(PartInstance part)
     {
         var body = new StaticBody3D { Name = part.DisplayName };
         body.SetMeta("part_id", part.Id.ToString());
@@ -470,8 +506,20 @@ public partial class EditorWorkspace : Control
         return body;
     }
 
-    private static (Mesh Mesh, Shape3D Collision) BuildGeometry(PartInstance part)
+    private (Mesh Mesh, Shape3D Collision) BuildGeometry(PartInstance part)
     {
+        if (part.FeatureId is Guid featureId)
+        {
+            var feature = _document.Extrusions.FirstOrDefault(item => item.Id == featureId)
+                ?? throw new InvalidDataException("The part references a missing extrusion feature.");
+            var sketch = _document.Sketches.FirstOrDefault(item => item.Id == feature.SketchId)
+                ?? throw new InvalidDataException("The extrusion references a missing sketch.");
+            if (sketch.Profiles.Count != 1)
+                throw new NotSupportedException("The current preview supports exactly one profile per extrusion.");
+            var mesh = SketchExtrusionMeshBuilder.Build(sketch, sketch.Profiles[0], feature);
+            return (mesh, new ConcavePolygonShape3D { Data = mesh.GetFaces() });
+        }
+
         var size = ToVector3(part.GeometrySize);
         var x = Mathf.Max(0.05f, size.X);
         var y = Mathf.Max(0.05f, size.Y);
@@ -908,6 +956,8 @@ public partial class EditorWorkspace : Control
         var restored = JsonSerializer.Deserialize<ProjectDocument>(json);
         if (restored is null) return;
         _document.Parts = restored.Parts;
+        _document.Sketches = restored.Sketches ?? [];
+        _document.Extrusions = restored.Extrusions ?? [];
         _document.ModifiedUtc = DateTime.UtcNow;
         foreach (var child in _modelRoot.GetChildren())
         {
