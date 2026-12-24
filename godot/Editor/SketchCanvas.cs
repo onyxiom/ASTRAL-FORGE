@@ -11,6 +11,7 @@ public partial class SketchCanvas : Control
     private const float PixelsPerMetre = 70f;
     private readonly List<Vector2> _points = [];
     private Vector2 _cursor;
+    private int _draggedPoint = -1;
 
     public event Action? FinishRequested;
     public event Action? CancelRequested;
@@ -23,9 +24,11 @@ public partial class SketchCanvas : Control
         Visible = false;
     }
 
-    public void Begin()
+    public void Begin(IEnumerable<Vector2>? initialPoints = null)
     {
         _points.Clear();
+        if (initialPoints is not null) _points.AddRange(initialPoints);
+        _draggedPoint = -1;
         _cursor = Size * 0.5f;
         Visible = true;
         MouseFilter = MouseFilterEnum.Stop;
@@ -47,7 +50,9 @@ public partial class SketchCanvas : Control
         {
             if (mouse.ButtonIndex == MouseButton.Left)
             {
-                _points.Add(SnapToGrid(ToSketch(mouse.Position)));
+                _draggedPoint = FindPointNear(mouse.Position);
+                if (_draggedPoint < 0)
+                    _points.Add(SnapToGrid(ToSketch(mouse.Position)));
                 _cursor = mouse.Position;
                 QueueRedraw();
                 AcceptEvent();
@@ -59,9 +64,16 @@ public partial class SketchCanvas : Control
                 AcceptEvent();
             }
         }
+        else if (@event is InputEventMouseButton released && !released.Pressed && released.ButtonIndex == MouseButton.Left)
+        {
+            _draggedPoint = -1;
+            AcceptEvent();
+        }
         else if (@event is InputEventMouseMotion motion)
         {
             _cursor = motion.Position;
+            if (_draggedPoint >= 0)
+                _points[_draggedPoint] = SnapToGrid(ToSketch(motion.Position));
             QueueRedraw();
         }
         else if (@event is InputEventKey key && key.Pressed && !key.Echo)
@@ -133,6 +145,22 @@ public partial class SketchCanvas : Control
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
             $"Points : {_points.Count}  |  Coordonnées en mètres",
             HorizontalAlignment.Left, -1, 14, Colors.White);
+    }
+
+    private int FindPointNear(Vector2 canvasPosition)
+    {
+        var bestIndex = -1;
+        var bestDistance = 14f * 14f;
+        for (var i = 0; i < _points.Count; i++)
+        {
+            var distance = ToCanvas(_points[i]).DistanceSquaredTo(canvasPosition);
+            if (distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestIndex = i;
+            }
+        }
+        return bestIndex;
     }
 
     private Vector2 ToSketch(Vector2 canvasPosition)
