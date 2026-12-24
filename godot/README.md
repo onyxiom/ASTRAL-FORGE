@@ -39,7 +39,7 @@ In the editor, click Aide / Touches or press F1.
 
 ## Current development status
 
-The current viewport is an early modeling prototype with primitives, selection, a translation gizmo, editable dimensions, duplication, deletion, a part list, basic undo/redo and a first interactive polygon sketch-to-extrusion workflow. Sketch editing is currently limited to placing/removing polygon vertices; existing sketches cannot yet be reopened for editing. Multiple profiles/holes, curved sketch entities, a concrete parametric CAD kernel, robust booleans, assembly constraints and precise neutral CAD export remain future work. The native sketch/profile/extrusion data model is an initial foundation, not a working CAD feature pipeline.
+The current viewport is an early modeling prototype with primitives, selection, a translation gizmo, editable dimensions, duplication, deletion, a part list, basic undo/redo and a first interactive polygon sketch-to-extrusion workflow. Sketch editing supports reopening an extrusion profile from the inspector, dragging existing vertices, adding points and removing the last point. It remains limited to straight polygon segments. Multiple profiles/holes, curved sketch entities, a concrete parametric CAD kernel, robust booleans, assembly constraints and precise neutral CAD export remain future work. The native sketch/profile/extrusion data model is an initial foundation, not a working CAD feature pipeline.
 
 ## Build
 
