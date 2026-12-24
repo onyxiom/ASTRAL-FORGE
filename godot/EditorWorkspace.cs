@@ -918,7 +918,8 @@ public partial class EditorWorkspace : Control
             Position = new Vector3Data(source.Position.X + 2, source.Position.Y, source.Position.Z),
             RotationDegrees = source.RotationDegrees,
             Scale = source.Scale,
-            GeometrySize = source.GeometrySize
+            GeometrySize = source.GeometrySize,
+            FeatureId = source.FeatureId
         };
         _document.Parts.Add(copy);
         var node = CreatePrimitiveNode(copy);
