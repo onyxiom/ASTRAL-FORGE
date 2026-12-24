@@ -3,6 +3,7 @@ namespace AstralForge.Domain;
 public sealed class PartInstance
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid? ParentId { get; set; }
     public string DefinitionId { get; set; } = "primitive.box";
     public string DisplayName { get; set; } = "Bloc";
     public Vector3Data Position { get; set; } = new(0, 0.6, 0);
