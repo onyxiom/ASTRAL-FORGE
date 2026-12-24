@@ -119,6 +119,39 @@ public partial class EditorWorkspace : Control
         };
         segmentLength.ValueChanged += value => _sketchCanvas?.SetSegmentLength((float)value);
         sketchTools.AddChild(segmentLength);
+
+        sketchTools.AddChild(new Label { Text = "Largeur (m)", VerticalAlignment = VerticalAlignment.Center });
+        var shapeWidth = new SpinBox
+        {
+            MinValue = 0, MaxValue = 100000, Step = 0.1, Value = 0,
+            CustomMinimumSize = new Vector2(82, 0),
+            TooltipText = "Largeur exacte du rectangle ou de l’ellipse ; 0 = libre."
+        };
+        sketchTools.AddChild(shapeWidth);
+        sketchTools.AddChild(new Label { Text = "Hauteur (m)", VerticalAlignment = VerticalAlignment.Center });
+        var shapeHeight = new SpinBox
+        {
+            MinValue = 0, MaxValue = 100000, Step = 0.1, Value = 0,
+            CustomMinimumSize = new Vector2(82, 0),
+            TooltipText = "Hauteur exacte du rectangle ou de l’ellipse ; 0 = libre."
+        };
+        sketchTools.AddChild(shapeHeight);
+        sketchTools.AddChild(new Label { Text = "Rayon (m)", VerticalAlignment = VerticalAlignment.Center });
+        var shapeRadius = new SpinBox
+        {
+            MinValue = 0, MaxValue = 100000, Step = 0.1, Value = 0,
+            CustomMinimumSize = new Vector2(82, 0),
+            TooltipText = "Rayon exact du cercle ; 0 = libre."
+        };
+        void UpdateShapeDimensions()
+        {
+            _sketchCanvas?.SetShapeDimensions((float)shapeWidth.Value, (float)shapeHeight.Value, (float)shapeRadius.Value);
+        }
+        shapeWidth.ValueChanged += _ => UpdateShapeDimensions();
+        shapeHeight.ValueChanged += _ => UpdateShapeDimensions();
+        shapeRadius.ValueChanged += _ => UpdateShapeDimensions();
+        sketchTools.AddChild(shapeRadius);
+
         AddToolButton(sketchTools, "Rectangle", () => ActivateSketchTool(SketchCanvas.SketchTool.Rectangle));
         AddToolButton(sketchTools, "Cercle", () => ActivateSketchTool(SketchCanvas.SketchTool.Circle));
         AddToolButton(sketchTools, "Ellipse", () => ActivateSketchTool(SketchCanvas.SketchTool.Ellipse));
