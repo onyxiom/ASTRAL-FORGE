@@ -137,7 +137,7 @@ public partial class GuidedTutorial : Control
         _body.Text = _instructions[_step];
         _status.Text = _created[_step] ? "✓ Pièce créée. Tu peux passer à l’étape suivante." : "Aucune pièce créée à cette étape.";
         _createButton.Visible = true;
-        _createButton.Text = _created[_step] ? "Créer une autre pièce" : "Créer le " + _names[_step].ToLowerInvariant();
+        _createButton.Text = _created[_step] ? "Créer une autre pièce" : (_step == 2 ? "Créer la sphère" : "Créer le " + _names[_step].ToLowerInvariant());
         _previousButton.Disabled = _step == 0;
         _nextButton.Disabled = !_created[_step];
         _nextButton.Text = "Suivant";
