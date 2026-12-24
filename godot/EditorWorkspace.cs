@@ -958,6 +958,38 @@ public partial class EditorWorkspace : Control
         var id = _selected.GetMeta("part_id", "").AsString();
         var source = _document.Parts.Find(p => p.Id.ToString() == id);
         if (source is null) return;
+        Guid? copiedFeatureId = null;
+        if (source.FeatureId is Guid sourceFeatureId)
+        {
+            var sourceFeature = _document.Extrusions.FirstOrDefault(item => item.Id == sourceFeatureId)
+                ?? throw new InvalidDataException("Impossible de dupliquer : fonction d’extrusion introuvable.");
+            var sourceSketch = _document.Sketches.FirstOrDefault(item => item.Id == sourceFeature.SketchId)
+                ?? throw new InvalidDataException("Impossible de dupliquer : esquisse introuvable.");
+
+            var copiedSketch = new Sketch2D
+            {
+                Name = sourceSketch.Name + " - copie",
+                PlaneOrigin = sourceSketch.PlaneOrigin,
+                AxisU = sourceSketch.AxisU,
+                AxisV = sourceSketch.AxisV,
+                Profiles = sourceSketch.Profiles.Select(profile => new SketchProfile
+                {
+                    Name = profile.Name,
+                    Points = profile.Points.ToList()
+                }).ToList()
+            };
+            var copiedFeature = new ExtrusionFeature
+            {
+                Name = sourceFeature.Name + " - copie",
+                SketchId = copiedSketch.Id,
+                Distance = sourceFeature.Distance,
+                ReverseDirection = sourceFeature.ReverseDirection
+            };
+            _document.Sketches.Add(copiedSketch);
+            _document.Extrusions.Add(copiedFeature);
+            copiedFeatureId = copiedFeature.Id;
+        }
+
         var copy = new PartInstance
         {
             DefinitionId = source.DefinitionId,
@@ -966,7 +998,7 @@ public partial class EditorWorkspace : Control
             RotationDegrees = source.RotationDegrees,
             Scale = source.Scale,
             GeometrySize = source.GeometrySize,
-            FeatureId = source.FeatureId
+            FeatureId = copiedFeatureId
         };
         _document.Parts.Add(copy);
         var node = CreatePrimitiveNode(copy);
