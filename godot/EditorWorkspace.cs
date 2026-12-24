@@ -98,6 +98,29 @@ public partial class EditorWorkspace : Control
         _selectionLabel = new Label { Text = "Aucune pièce sélectionnée", VerticalAlignment = VerticalAlignment.Center };
         toolbar.AddChild(_selectionLabel);
 
+        var sketchTools = new HBoxContainer { CustomMinimumSize = new Vector2(0, 42) };
+        sketchTools.AddThemeConstantOverride("separation", 6);
+        root.AddChild(sketchTools);
+        sketchTools.AddChild(new Label { Text = "ESQUISSE 2D", VerticalAlignment = VerticalAlignment.Center });
+        AddToolButton(sketchTools, "Sélection", () => ActivateSketchTool(SketchCanvas.SketchTool.Select));
+        AddToolButton(sketchTools, "Stylo", () => ActivateSketchTool(SketchCanvas.SketchTool.Pen));
+        AddToolButton(sketchTools, "Rectangle", () => ActivateSketchTool(SketchCanvas.SketchTool.Rectangle));
+        AddToolButton(sketchTools, "Cercle", () => ActivateSketchTool(SketchCanvas.SketchTool.Circle));
+        AddToolButton(sketchTools, "Créer le volume", FinishSketchMode);
+        AddToolButton(sketchTools, "Annuler", CancelSketchMode);
+
+        var modelTools = new HBoxContainer { CustomMinimumSize = new Vector2(0, 42) };
+        modelTools.AddThemeConstantOverride("separation", 6);
+        root.AddChild(modelTools);
+        modelTools.AddChild(new Label { Text = "MODÉLISATION 3D", VerticalAlignment = VerticalAlignment.Center });
+        AddToolButton(modelTools, "Bloc", () => AddPrimitive("primitive.box", "Bloc"));
+        AddToolButton(modelTools, "Cylindre", () => AddPrimitive("primitive.cylinder", "Cylindre"));
+        AddToolButton(modelTools, "Sphère", () => AddPrimitive("primitive.sphere", "Sphère"));
+        AddToolButton(modelTools, "Cône", () => AddPrimitive("primitive.cone", "Cône"));
+        AddToolButton(modelTools, "Extrusion", AddSampleExtrusion);
+        AddToolButton(modelTools, "Dupliquer", DuplicateSelected);
+        AddToolButton(modelTools, "Supprimer", DeleteSelected);
+
         var body = new HBoxContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
         body.AddThemeConstantOverride("separation", 0);
         root.AddChild(body);
@@ -113,7 +136,7 @@ public partial class EditorWorkspace : Control
         AddToolButton(library, "Cône", () => AddPrimitive("primitive.cone", "Cône"));
         library.AddChild(new Label { Text = "FORMES PARAMÉTRIQUES" });
         library.AddChild(new Label { Text = "Dimensions modifiables dans l’inspecteur." });
-        AddToolButton(library, "Dessiner une esquisse 2D", StartSketchMode);
+        AddToolButton(library, "Dessiner une esquisse 2D", () => StartSketchMode(SketchCanvas.SketchTool.Pen));
         AddToolButton(library, "Terminer et extruder", FinishSketchMode);
         AddToolButton(library, "Annuler l’esquisse", CancelSketchMode);
         library.AddChild(new HSeparator());
@@ -453,14 +476,27 @@ public partial class EditorWorkspace : Control
 
     private void AddPrimitiveBox() => AddPrimitive("primitive.box", "Bloc");
 
-    private void StartSketchMode()
+    private void ActivateSketchTool(SketchCanvas.SketchTool tool)
     {
-        if (_sketchCanvas.Visible) return;
+        if (!_sketchCanvas.Visible)
+            StartSketchMode(tool);
+        else
+            _sketchCanvas.SetTool(tool);
+        _selectionLabel.Text = "Esquisse active — outil : " + tool;
+    }
+
+    private void StartSketchMode(SketchCanvas.SketchTool tool)
+    {
+        if (_sketchCanvas.Visible)
+        {
+            _sketchCanvas.SetTool(tool);
+            return;
+        }
         Select(null);
         _editingSketchId = null;
         _editingProfileId = null;
-        _sketchCanvas.Begin();
-        _selectionLabel.Text = "Esquisse active — dessinez un contour fermé";
+        _sketchCanvas.Begin(tool: tool);
+        _selectionLabel.Text = "Esquisse active — outil : " + tool;
     }
 
     private void StartSketchEdit(Sketch2D sketch, SketchProfile profile)
@@ -468,7 +504,7 @@ public partial class EditorWorkspace : Control
         if (_sketchCanvas.Visible) return;
         _editingSketchId = sketch.Id;
         _editingProfileId = profile.Id;
-        _sketchCanvas.Begin(profile.Points.Select(point => new Vector2((float)point.X, (float)point.Y)));
+        _sketchCanvas.Begin(profile.Points.Select(point => new Vector2((float)point.X, (float)point.Y)), SketchCanvas.SketchTool.Select);
         _selectionLabel.Text = "Modification d’esquisse — déplace les sommets, ajoute ou retire des points";
     }
 
