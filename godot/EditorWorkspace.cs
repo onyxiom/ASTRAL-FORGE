@@ -935,7 +935,19 @@ public partial class EditorWorkspace : Control
     {
         if (_selected is null) return;
         var id = _selected.GetMeta("part_id", "").AsString();
+        var removedPart = _document.Parts.FirstOrDefault(p => p.Id.ToString() == id);
+        var removedFeatureId = removedPart?.FeatureId;
         _document.Parts.RemoveAll(p => p.Id.ToString() == id);
+        if (removedFeatureId is Guid featureId && !_document.Parts.Any(p => p.FeatureId == featureId))
+        {
+            var feature = _document.Extrusions.FirstOrDefault(item => item.Id == featureId);
+            if (feature is not null)
+            {
+                _document.Extrusions.Remove(feature);
+                if (!_document.Extrusions.Any(item => item.SketchId == feature.SketchId))
+                    _document.Sketches.RemoveAll(item => item.Id == feature.SketchId);
+            }
+        }
         _selected.QueueFree();
         Select(null);
         _document.ModifiedUtc = DateTime.UtcNow;
