@@ -72,6 +72,11 @@ public partial class SketchCanvas : Control
                 if (_tool == SketchTool.Select)
                 {
                     _draggedPoint = FindPointNear(mouse.Position);
+                    if (_draggedPoint < 0)
+                    {
+                        _points.Add(SnapToGrid(ToSketch(mouse.Position)));
+                        _draggedPoint = _points.Count - 1;
+                    }
                 }
                 else if (_tool is SketchTool.Rectangle or SketchTool.Circle)
                 {
