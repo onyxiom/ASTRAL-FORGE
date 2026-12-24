@@ -28,9 +28,11 @@ public partial class EditorWorkspace : Control
     private Node3D? _gizmoRoot;
     private float _yaw = 0.65f, _pitch = -0.42f, _distance = 13f;
     private bool _orbiting, _syncingInspector, _snapEnabled = true;
+    private enum TransformMode { Move, Rotate, Scale }
+    private TransformMode _transformMode = TransformMode.Move;
     private int _draggingAxis = -1;
     private Vector2 _lastMouse, _dragStartMouse, _dragScreenDirection;
-    private Vector3 _dragStartPosition, _dragWorldAxis;
+    private Vector3 _dragStartPosition, _dragStartRotation, _dragStartScale, _dragWorldAxis;
     private string _dragBeforeJson = string.Empty;
     private float _dragWorldPerPixel;
     private const double SnapStep = 0.5;
@@ -106,6 +108,7 @@ public partial class EditorWorkspace : Control
         AddToolButton(sketchTools, "Stylo", () => ActivateSketchTool(SketchCanvas.SketchTool.Pen));
         AddToolButton(sketchTools, "Rectangle", () => ActivateSketchTool(SketchCanvas.SketchTool.Rectangle));
         AddToolButton(sketchTools, "Cercle", () => ActivateSketchTool(SketchCanvas.SketchTool.Circle));
+        AddToolButton(sketchTools, "Ellipse", () => ActivateSketchTool(SketchCanvas.SketchTool.Ellipse));
         AddToolButton(sketchTools, "Créer le volume", FinishSketchMode);
         AddToolButton(sketchTools, "Annuler", CancelSketchMode);
 
@@ -118,6 +121,9 @@ public partial class EditorWorkspace : Control
         AddToolButton(modelTools, "Sphère", () => AddPrimitive("primitive.sphere", "Sphère"));
         AddToolButton(modelTools, "Cône", () => AddPrimitive("primitive.cone", "Cône"));
         AddToolButton(modelTools, "Extrusion", AddSampleExtrusion);
+        AddToolButton(modelTools, "Déplacer", () => SetTransformMode(TransformMode.Move));
+        AddToolButton(modelTools, "Tourner", () => SetTransformMode(TransformMode.Rotate));
+        AddToolButton(modelTools, "Échelle", () => SetTransformMode(TransformMode.Scale));
         AddToolButton(modelTools, "Dupliquer", DuplicateSelected);
         AddToolButton(modelTools, "Supprimer", DeleteSelected);
 
@@ -342,7 +348,10 @@ public partial class EditorWorkspace : Control
                 "• Vue initiale : remettre la caméra à sa position de départ.\\n\\n" +
                 "DÉPLACER UNE PIÈCE\\n" +
                 "• Sélectionnez une pièce : le gizmo à trois axes apparaît.\\n" +
-                "• Faites glisser une flèche colorée pour déplacer la pièce sur cet axe.\\n" +
+                "• Modes 3D : Déplacer, Tourner et Échelle dans la barre de modélisation.\\n" +
+                "• Faites glisser une flèche colorée pour agir sur l’axe correspondant.\\n" +
+                "• En mode Tourner : déplacement de la souris = rotation ; accrochage = pas de 15°.\\n" +
+                "• En mode Échelle : déplacement de la souris = changement d’échelle ; accrochage = pas de 0,1.\\n" +
                 "• Rouge = X, vert = Y, bleu = Z.\\n" +
                 "• Accrochage 0,5 : arrondit les déplacements par pas de 0,5. Désactivez-le pour un déplacement libre.\\n\\n" +
                 "FICHIERS\\n" +
@@ -472,6 +481,21 @@ public partial class EditorWorkspace : Control
             surface.AddVertex(new Vector3(extent, 0, i));
         }
         return surface.Commit();
+    }
+
+    private void SetTransformMode(TransformMode mode)
+    {
+        _transformMode = mode;
+        if (_selected is not null)
+        {
+            var label = mode switch
+            {
+                TransformMode.Move => "Déplacer",
+                TransformMode.Rotate => "Tourner",
+                _ => "Échelle"
+            };
+            _selectionLabel.Text = $"Sélection : {_selected.Name} — mode {label}";
+        }
     }
 
     private void AddPrimitiveBox() => AddPrimitive("primitive.box", "Bloc");
@@ -816,6 +840,8 @@ public partial class EditorWorkspace : Control
         _draggingAxis = bestAxis;
         _dragStartMouse = mousePosition;
         _dragStartPosition = _selected.Position;
+        _dragStartRotation = _selected.RotationDegrees;
+        _dragStartScale = _selected.Scale;
         _dragBeforeJson = SerializeDocument();
         _dragWorldAxis = axes[bestAxis];
         _dragScreenDirection = bestDirection;
@@ -828,7 +854,16 @@ public partial class EditorWorkspace : Control
     {
         if (_draggingAxis < 0) return;
         _draggingAxis = -1;
-        if (!string.IsNullOrEmpty(_dragBeforeJson)) RecordSnapshotChange(_dragBeforeJson, "Déplacer une pièce");
+        if (!string.IsNullOrEmpty(_dragBeforeJson))
+        {
+            var description = _transformMode switch
+            {
+                TransformMode.Move => "Déplacer une pièce",
+                TransformMode.Rotate => "Tourner une pièce",
+                _ => "Modifier l’échelle d’une pièce"
+            };
+            RecordSnapshotChange(_dragBeforeJson, description);
+        }
         _dragBeforeJson = string.Empty;
     }
 
@@ -851,14 +886,39 @@ public partial class EditorWorkspace : Control
         if (_selected is null) { _draggingAxis = -1; return; }
         var pixels = (mousePosition - _dragStartMouse).Dot(_dragScreenDirection);
         var distance = pixels * _dragWorldPerPixel;
-        var position = _dragStartPosition + _dragWorldAxis * distance;
-        if (_snapEnabled)
+
+        if (_transformMode == TransformMode.Move)
         {
-            position.X = (float)Snap(position.X);
-            position.Y = (float)Snap(position.Y);
-            position.Z = (float)Snap(position.Z);
+            var position = _dragStartPosition + _dragWorldAxis * distance;
+            if (_snapEnabled)
+            {
+                position.X = (float)Snap(position.X);
+                position.Y = (float)Snap(position.Y);
+                position.Z = (float)Snap(position.Z);
+            }
+            _selected.Position = position;
         }
-        _selected.Position = position;
+        else if (_transformMode == TransformMode.Rotate)
+        {
+            var rotation = _dragStartRotation;
+            var angle = pixels * 0.7f;
+            if (_snapEnabled) angle = Mathf.Round(angle / 15f) * 15f;
+            if (_draggingAxis == 0) rotation.X += angle;
+            else if (_draggingAxis == 1) rotation.Y += angle;
+            else rotation.Z += angle;
+            _selected.RotationDegrees = rotation;
+        }
+        else
+        {
+            var scale = _dragStartScale;
+            var amount = pixels * 0.01f;
+            if (_snapEnabled) amount = Mathf.Round(amount / 0.1f) * 0.1f;
+            if (_draggingAxis == 0) scale.X = Mathf.Max(0.01f, scale.X + amount);
+            else if (_draggingAxis == 1) scale.Y = Mathf.Max(0.01f, scale.Y + amount);
+            else scale.Z = Mathf.Max(0.01f, scale.Z + amount);
+            _selected.Scale = scale;
+        }
+
         UpdateDomainTransform();
         BuildInspector();
     }
