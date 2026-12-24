@@ -106,6 +106,7 @@ public partial class EditorWorkspace : Control
         sketchTools.AddChild(new Label { Text = "ESQUISSE 2D", VerticalAlignment = VerticalAlignment.Center });
         AddToolButton(sketchTools, "Sélection", () => ActivateSketchTool(SketchCanvas.SketchTool.Select));
         AddToolButton(sketchTools, "Stylo", () => ActivateSketchTool(SketchCanvas.SketchTool.Pen));
+        AddToolButton(sketchTools, "Ligne", () => ActivateSketchTool(SketchCanvas.SketchTool.Line));
         AddToolButton(sketchTools, "Rectangle", () => ActivateSketchTool(SketchCanvas.SketchTool.Rectangle));
         AddToolButton(sketchTools, "Cercle", () => ActivateSketchTool(SketchCanvas.SketchTool.Circle));
         AddToolButton(sketchTools, "Ellipse", () => ActivateSketchTool(SketchCanvas.SketchTool.Ellipse));
