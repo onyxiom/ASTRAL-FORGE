@@ -36,6 +36,7 @@ public partial class SketchCanvas : Control
         _tool = tool;
         _draggedPoint = -1;
         _shapeDragging = false;
+        _lineDragging = false;
         QueueRedraw();
     }
 
@@ -46,6 +47,7 @@ public partial class SketchCanvas : Control
         _tool = tool;
         _draggedPoint = -1;
         _shapeDragging = false;
+        _lineDragging = false;
         _cursor = Size * 0.5f;
         Visible = true;
         MouseFilter = MouseFilterEnum.Stop;
@@ -60,6 +62,7 @@ public partial class SketchCanvas : Control
         _points.Clear();
         _draggedPoint = -1;
         _shapeDragging = false;
+        _lineDragging = false;
         QueueRedraw();
     }
 
