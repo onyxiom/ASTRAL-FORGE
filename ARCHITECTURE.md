@@ -9,7 +9,7 @@ A future, separate product named ASTRAL GAME will consume ships exported by ASTR
 ## Source of truth and pipeline
 
 1. **Native design document** — editable source of truth. Stores design intent: stable part IDs, parametric definitions, dimensions, transforms, assembly relationships, material assignments, 2D sketch planes, closed sketch profiles and extrusion feature parameters.
-2. **Geometry kernel** — responsible for exact/parametric geometry operations. Godot is the application shell and viewport, not the CAD kernel. Open CASCADE is an evaluation target for B-rep operations and STEP interoperability; no integration is claimed yet.
+2. **Geometry kernel** — responsible for exact/parametric geometry operations. Godot is the application shell and viewport, not the CAD kernel. Open CASCADE is an evaluation target for B-rep operations and STEP interoperability; no integration is claimed yet. The C# adapter contract now separates exact kernel shapes from disposable viewport tessellation, but no concrete kernel adapter exists yet.
 3. **Exchange document** — versioned, engine-independent description of a finished ship. It carries units, coordinate convention, stable IDs, hierarchy, geometry references, materials, and component metadata.
 4. **Game build** — a separate importer converts exchange data into optimized runtime meshes, collision, LODs, navigation and game-specific systems.
 
