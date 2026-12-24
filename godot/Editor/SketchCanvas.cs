@@ -119,6 +119,8 @@ public partial class SketchCanvas : Control
             DrawString(ThemeDB.FallbackFont, point + new Vector2(8, -8), (i + 1).ToString(), HorizontalAlignment.Left, -1, 14, Colors.White);
         }
 
+        if (_points.Count >= 3)
+            DrawLine(ToCanvas(_points[^1]), ToCanvas(_points[0]), new Color(0.35f, 0.82f, 1f, 0.8f), 2f);
         if (_points.Count > 0)
             DrawLine(ToCanvas(_points[^1]), _cursor, new Color(0.35f, 0.82f, 1f, 0.65f), 1.5f);
 
@@ -126,7 +128,7 @@ public partial class SketchCanvas : Control
             "ESQUISSE 2D  |  Clic gauche : ajouter un point  |  Clic droit / Retour arrière : retirer",
             HorizontalAlignment.Left, -1, 16, Colors.White);
         DrawString(ThemeDB.FallbackFont, new Vector2(18, 54),
-            "Entrée : créer le volume  |  Échap : annuler  |  Origine au centre  |  Grille : 1 m",
+            "Entrée : créer le volume  |  Échap : annuler  |  Origine au centre  |  Repère : 1 m / pas : 0,1 m",
             HorizontalAlignment.Left, -1, 14, new Color(0.82f, 0.87f, 0.94f));
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
             $"Points : {_points.Count}  |  Coordonnées en mètres",
