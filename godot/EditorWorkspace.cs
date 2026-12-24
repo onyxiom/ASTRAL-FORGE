@@ -94,6 +94,7 @@ public partial class EditorWorkspace : Control
         AddToolButton(toolbar, "Supprimer", DeleteSelected);
         AddToolButton(toolbar, "Vue initiale", ResetCamera);
         AddToolButton(toolbar, "Aide / Touches", ShowHelp);
+        AddToolButton(toolbar, "Tutoriel guidé", ShowGuidedTutorial);
         var snapButton = new CheckButton { Text = "Accrochage 0,5", ButtonPressed = _snapEnabled };
         snapButton.Toggled += value => _snapEnabled = value;
         toolbar.AddChild(snapButton);
@@ -384,6 +385,15 @@ public partial class EditorWorkspace : Control
         var dialog = new AcceptDialog { Title = title, DialogText = message };
         AddChild(dialog);
         dialog.PopupCentered(new Vector2I(520, 220));
+    }
+
+    private void ShowGuidedTutorial()
+    {
+        var tutorial = new GuidedTutorial((definitionId, displayName) =>
+            AddPrimitive(definitionId, displayName));
+        AddChild(tutorial);
+        tutorial.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        tutorial.ZIndex = 100;
     }
 
     private void ShowHelp()
