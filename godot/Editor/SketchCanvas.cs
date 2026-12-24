@@ -132,7 +132,7 @@ public partial class SketchCanvas : Control
         {
             _cursor = motion.Position;
             if (_draggedPoint >= 0)
-                _points[_draggedPoint] = SketchPoint(motion.Position, motion.ShiftPressed);
+                _points[_draggedPoint] = SnapToGrid(ToSketch(motion.Position));
             else if (_shapeDragging)
                 UpdateDragShape(motion.Position);
             QueueRedraw();
