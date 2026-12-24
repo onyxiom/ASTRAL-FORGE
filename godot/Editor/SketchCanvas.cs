@@ -8,14 +8,14 @@ namespace AstralForge.Editor;
 /// </summary>
 public partial class SketchCanvas : Control
 {
-    public enum SketchTool { Pen, Rectangle, Circle, Ellipse, Select }
+    public enum SketchTool { Pen, Line, Rectangle, Circle, Ellipse, Select }
 
     private const float PixelsPerMetre = 70f;
     private readonly List<Vector2> _points = [];
     private Vector2 _cursor;
     private Vector2 _dragOrigin;
     private int _draggedPoint = -1;
-    private bool _shapeDragging;
+    private bool _shapeDragging;\n    private bool _lineDragging;
     private SketchTool _tool = SketchTool.Pen;
 
     public event Action? FinishRequested;
@@ -78,6 +78,11 @@ public partial class SketchCanvas : Control
                         _draggedPoint = _points.Count - 1;
                     }
                 }
+                else if (_tool == SketchTool.Line)
+                {
+                    _dragOrigin = _points.Count > 0 ? _points[^1] : SnapToGrid(ToSketch(mouse.Position));
+                    _lineDragging = true;
+                }
                 else if (_tool is SketchTool.Rectangle or SketchTool.Circle or SketchTool.Ellipse)
                 {
                     _dragOrigin = SnapToGrid(ToSketch(mouse.Position));
@@ -97,6 +102,16 @@ public partial class SketchCanvas : Control
                 {
                     UpdateDragShape(mouse.Position);
                     _shapeDragging = false;
+                }
+                if (_lineDragging)
+                {
+                    var end = SnapToGrid(ToSketch(mouse.Position));
+                    if (_dragOrigin.DistanceTo(end) >= 0.05f)
+                    {
+                        if (_points.Count == 0) _points.Add(_dragOrigin);
+                        _points.Add(end);
+                    }
+                    _lineDragging = false;
                 }
                 _draggedPoint = -1;
                 QueueRedraw();
@@ -204,10 +219,13 @@ public partial class SketchCanvas : Control
             DrawLine(ToCanvas(_points[^1]), ToCanvas(_points[0]), new Color(0.35f, 0.82f, 1f, 0.8f), 1.5f);
         if (_tool == SketchTool.Pen && _points.Count > 0)
             DrawLine(ToCanvas(_points[^1]), _cursor, new Color(0.35f, 0.82f, 1f, 0.65f), 1.5f);
+        if (_tool == SketchTool.Line && _lineDragging)
+            DrawLine(ToCanvas(_dragOrigin), _cursor, new Color(1f, 0.78f, 0.28f, 0.9f), 2f);
 
         var toolName = _tool switch
         {
-            SketchTool.Pen => "STYLO",
+            SketchTool.Pen => "STYLO / POLYLIGNE",
+            SketchTool.Line => "LIGNE",
             SketchTool.Rectangle => "RECTANGLE",
             SketchTool.Circle => "CERCLE",
             SketchTool.Ellipse => "ELLIPSE",
@@ -217,7 +235,7 @@ public partial class SketchCanvas : Control
             $"ESQUISSE 2D  |  Outil : {toolName}  |  Grille : 0,1 m",
             HorizontalAlignment.Left, -1, 16, Colors.White);
         DrawString(ThemeDB.FallbackFont, new Vector2(18, 54),
-            "Stylo : clics successifs  |  Rectangle/Cercle/Ellipse : cliquer-glisser  |  Sélection : déplacer un sommet",
+            "Ligne : cliquer-glisser pour chaque segment  |  Stylo : clics successifs  |  Formes : cliquer-glisser",
             HorizontalAlignment.Left, -1, 14, new Color(0.82f, 0.87f, 0.94f));
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
             $"Sommets : {_points.Count}  |  Entrée : extruder  |  Échap : annuler  |  Clic droit : retirer",
