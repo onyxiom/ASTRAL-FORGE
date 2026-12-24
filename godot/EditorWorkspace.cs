@@ -547,8 +547,8 @@ public partial class EditorWorkspace : Control
                     .Profiles.First(item => item.Id == editingProfileId);
                 candidateProfile.Points = points;
                 ProjectDocumentValidator.Validate(candidate);
-                var feature = candidate.Extrusions.First(item => item.SketchId == editingSketchId);
-                _ = SketchExtrusionMeshBuilder.Build(candidate.Sketches.First(item => item.Id == editingSketchId), candidateProfile, feature);
+                var candidateFeature = candidate.Extrusions.First(item => item.SketchId == editingSketchId);
+                _ = SketchExtrusionMeshBuilder.Build(candidate.Sketches.First(item => item.Id == editingSketchId), candidateProfile, candidateFeature);
 
                 _sketchCanvas.End();
                 _editingSketchId = null;
