@@ -5,9 +5,9 @@ using AstralForge.Domain;
 namespace AstralForge.Exchange;
 
 /// <summary>
-/// Converts the current editable project model to the versioned, engine-independent
-/// ship exchange contract. Geometry is still parametric at this stage; mesh/STEP
-/// tessellation will be added when the geometry kernel is integrated.
+/// Converts the editable project model to the versioned, engine-independent ship
+/// exchange contract. Geometry is still parametric at this stage; mesh/STEP
+/// tessellation will be added when a CAD geometry kernel is integrated.
 /// </summary>
 public static class ShipExchangeExporter
 {
@@ -32,6 +32,7 @@ public static class ShipExchangeExporter
             Parts = project.Parts.Select(part => new ShipExchangePart
             {
                 Id = part.Id,
+                ParentId = part.ParentId,
                 DefinitionId = part.DefinitionId,
                 DisplayName = part.DisplayName,
                 Position = part.Position,
@@ -91,18 +92,66 @@ public static class ShipExchangeExporter
             || !string.Equals(document.ForwardAxis, "-Z", StringComparison.Ordinal))
             throw new InvalidDataException("Unsupported coordinate convention.");
 
-        var ids = new HashSet<Guid>();
+        var partsById = new Dictionary<Guid, ShipExchangePart>();
         foreach (var part in document.Parts)
         {
-            if (part.Id == Guid.Empty || !ids.Add(part.Id))
+            if (part.Id == Guid.Empty || !partsById.TryAdd(part.Id, part))
                 throw new InvalidDataException("Every part must have a unique, non-empty ID.");
 
             if (string.IsNullOrWhiteSpace(part.DefinitionId))
                 throw new InvalidDataException($"Part {part.Id} has no geometry definition.");
 
+            if (string.IsNullOrWhiteSpace(part.DisplayName))
+                throw new InvalidDataException($"Part {part.Id} has no display name.");
+
             if (!IsFinite(part.Position) || !IsFinite(part.RotationDegrees)
                 || !IsFinite(part.Scale) || !IsFinite(part.GeometrySize))
                 throw new InvalidDataException($"Part {part.Id} contains a non-finite numeric value.");
+
+            if (part.Scale.X <= 0 || part.Scale.Y <= 0 || part.Scale.Z <= 0)
+                throw new InvalidDataException($"Part {part.Id} must have a strictly positive scale.");
+
+            if (part.GeometrySize.X <= 0 || part.GeometrySize.Y <= 0 || part.GeometrySize.Z <= 0)
+                throw new InvalidDataException($"Part {part.Id} must have strictly positive geometry dimensions.");
+        }
+
+        foreach (var part in document.Parts)
+        {
+            if (part.ParentId is Guid parentId && !partsById.ContainsKey(parentId))
+                throw new InvalidDataException($"Part {part.Id} references a parent that does not exist.");
+
+            if (part.ParentId == part.Id)
+                throw new InvalidDataException($"Part {part.Id} cannot be its own parent.");
+        }
+
+        ValidateHierarchyAcyclic(partsById);
+    }
+
+    private static void ValidateHierarchyAcyclic(IReadOnlyDictionary<Guid, ShipExchangePart> parts)
+    {
+        var completed = new HashSet<Guid>();
+
+        foreach (var startId in parts.Keys)
+        {
+            var path = new HashSet<Guid>();
+            var currentId = startId;
+
+            while (true)
+            {
+                if (completed.Contains(currentId))
+                    break;
+
+                if (!path.Add(currentId))
+                    throw new InvalidDataException("The part hierarchy contains a parent cycle.");
+
+                var current = parts[currentId];
+                if (current.ParentId is not Guid parentId)
+                    break;
+
+                currentId = parentId;
+            }
+
+            completed.UnionWith(path);
         }
     }
 
