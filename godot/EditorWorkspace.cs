@@ -237,6 +237,7 @@ public partial class EditorWorkspace : Control
     {
         try
         {
+            ProjectDocumentValidator.Validate(_document);
             _document.ModifiedUtc = DateTime.UtcNow;
             var json = JsonSerializer.Serialize(_document, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(path, json);
