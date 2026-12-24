@@ -233,9 +233,17 @@ public partial class SketchCanvas : Control
         if (_points.Count >= 3)
             DrawLine(ToCanvas(_points[^1]), ToCanvas(_points[0]), new Color(0.35f, 0.82f, 1f, 0.8f), 1.5f);
         if (_tool == SketchTool.Pen && _points.Count > 0)
-            DrawLine(ToCanvas(_points[^1]), _cursor, new Color(0.35f, 0.82f, 1f, 0.65f), 1.5f);
+        {
+            var preview = SketchPoint(_cursor, Input.IsKeyPressed(Key.Shift));
+            DrawLine(ToCanvas(_points[^1]), ToCanvas(preview), new Color(0.35f, 0.82f, 1f, 0.75f), 1.5f);
+            DrawMeasurement(_points[^1], preview, new Color(0.65f, 0.88f, 1f));
+        }
         if (_tool == SketchTool.Line && _lineDragging)
-            DrawLine(ToCanvas(_dragOrigin), _cursor, new Color(1f, 0.78f, 0.28f, 0.9f), 2f);
+        {
+            var preview = SketchPoint(_cursor, Input.IsKeyPressed(Key.Shift));
+            DrawLine(ToCanvas(_dragOrigin), ToCanvas(preview), new Color(1f, 0.78f, 0.28f, 0.9f), 2f);
+            DrawMeasurement(_dragOrigin, preview, new Color(1f, 0.84f, 0.48f));
+        }
 
         var toolName = _tool switch
         {
@@ -255,6 +263,14 @@ public partial class SketchCanvas : Control
         DrawString(ThemeDB.FallbackFont, new Vector2(18, Size.Y - 18),
             $"Sommets : {_points.Count}  |  Entrée : extruder  |  Échap : annuler  |  Clic droit : retirer",
             HorizontalAlignment.Left, -1, 14, Colors.White);
+    }
+
+    private void DrawMeasurement(Vector2 start, Vector2 end, Color color)
+    {
+        var length = start.DistanceTo(end);
+        var midpoint = (ToCanvas(start) + ToCanvas(end)) * 0.5f;
+        DrawString(ThemeDB.FallbackFont, midpoint + new Vector2(10, -10),
+            $"{length:0.00} m", HorizontalAlignment.Left, -1, 13, color);
     }
 
     private int FindPointNear(Vector2 canvasPosition)
