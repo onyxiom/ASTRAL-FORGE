@@ -17,6 +17,7 @@ public partial class EditorWorkspace : Control
     private Camera3D _camera = null!;
     private Label _selectionLabel = null!;
     private VBoxContainer _inspector = null!;
+    private ItemList _partList = null!;
     private Node3D? _selected;
     private Node3D? _gizmoRoot;
     private float _yaw = 0.65f, _pitch = -0.42f, _distance = 13f;
@@ -104,6 +105,22 @@ public partial class EditorWorkspace : Control
         AddToolButton(library, "Cône", () => AddPrimitive("primitive.cone", "Cône"));
         library.AddChild(new Label { Text = "FORMES PARAMÉTRIQUES" });
         library.AddChild(new Label { Text = "Dimensions modifiables dans l’inspecteur." });
+        library.AddChild(new HSeparator());
+        library.AddChild(new Label { Text = "STRUCTURE DU VAISSEAU" });
+        _partList = new ItemList
+        {
+            SizeFlagsVertical = SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(180, 180),
+            SelectMode = ItemList.SelectModeEnum.Single
+        };
+        _partList.ItemSelected += index =>
+        {
+            var id = _partList.GetItemMetadata((int)index).AsString();
+            var node = _modelRoot.GetChildren().OfType<Node3D>()
+                .FirstOrDefault(part => part.GetMeta("part_id", "").AsString() == id);
+            Select(node);
+        };
+        library.AddChild(_partList);
 
         var viewportContainer = new SubViewportContainer
         {
@@ -254,7 +271,8 @@ public partial class EditorWorkspace : Control
                 "• Enregistrer : sauvegarder votre vaisseau (Ctrl+S).\\n\\n" +
                 "CRÉER ET MODIFIER\\n" +
                 "• Bibliothèque à gauche : cliquez sur Bloc, Cylindre, Sphère ou Cône pour ajouter une pièce.\\n" +
-                "• Inspecteur à droite : modifiez position, rotation, échelle et dimensions.\\n" +
+                "• Structure à gauche : sélectionnez directement une pièce de la liste.\\n" +
+                "• Inspecteur à droite : renommez les pièces et modifiez position, rotation, échelle et dimensions.\\n" +
                 "• Dupliquer : crée une copie de la pièce sélectionnée.\\n" +
                 "• Supprimer : retire la pièce sélectionnée.\\n" +
                 "• Annuler / Rétablir : revenir sur les ajouts, copies et suppressions.\\n\\n" +
@@ -590,6 +608,7 @@ public partial class EditorWorkspace : Control
             mesh.MaterialOverride = CreatePartMaterial(true);
 
         _selectionLabel.Text = node is null ? "Aucune pièce sélectionnée" : $"Sélection : {node.Name}";
+        RefreshPartList();
         if (_gizmoRoot is not null) { _gizmoRoot.Visible = node is not null; if (node is not null) _gizmoRoot.GlobalPosition = node.GlobalPosition; }
         BuildInspector();
     }
@@ -600,6 +619,40 @@ public partial class EditorWorkspace : Control
         Metallic = selected ? 0.25f : 0.35f,
         Roughness = selected ? 0.4f : 0.42f
     };
+
+    private void RefreshPartList()
+    {
+        if (_partList is null) return;
+        _partList.Clear();
+        var selectedId = _selected?.GetMeta("part_id", "").AsString() ?? string.Empty;
+        var selectedIndex = -1;
+        for (var i = 0; i < _document.Parts.Count; i++)
+        {
+            var part = _document.Parts[i];
+            var index = _partList.AddItem(part.DisplayName);
+            _partList.SetItemMetadata(index, part.Id.ToString());
+            if (part.Id.ToString() == selectedId) selectedIndex = index;
+        }
+        if (selectedIndex >= 0) _partList.Select(selectedIndex);
+    }
+
+    private void RenameSelected(string newName)
+    {
+        if (_selected is null) return;
+        var cleanName = newName.Trim();
+        if (string.IsNullOrWhiteSpace(cleanName)) return;
+        var id = _selected.GetMeta("part_id", "").AsString();
+        var part = _document.Parts.Find(p => p.Id.ToString() == id);
+        if (part is null || part.DisplayName == cleanName) return;
+        RecordInspectorEdit(() =>
+        {
+            part.DisplayName = cleanName;
+            _selected.Name = cleanName;
+            _document.ModifiedUtc = DateTime.UtcNow;
+            _selectionLabel.Text = "Sélection : " + cleanName;
+            RefreshPartList();
+        }, "Renommer une pièce");
+    }
 
     private void BuildEmptyInspector()
     {
@@ -618,7 +671,10 @@ public partial class EditorWorkspace : Control
             return;
         }
 
-        _inspector.AddChild(new Label { Text = _selected.Name });
+        _inspector.AddChild(new Label { Text = "NOM DE LA PIÈCE" });
+        var nameField = new LineEdit { Text = _selected.Name, PlaceholderText = "Nom de la pièce" };
+        nameField.TextSubmitted += RenameSelected;
+        _inspector.AddChild(nameField);
         AddVectorEditor("Position", _selected.Position, (axis, value) =>
         {
             var v = FromVector3(_selected!.Position);
